@@ -17,6 +17,16 @@ const botonNuevo = document.querySelector("#nuevo");
 
 const botonCerrar = document.querySelector("#cerrar");
 
+const titulo = document.querySelector("#titulo-vehiculo");
+const botonSubmit = form.querySelector('[type="submit"]');
+
+// null significa que estamos registrando.
+// Un ID significa que estamos editando.
+let vehiculoEditandoId = null;
+
+// Guarda los valores iniciales para detectar cambios.
+let datosIniciales = {};
+
 // Evita reiniciar el formulario mientras se muestra un aviso fuera del modal
 let conservar = false;
 
@@ -24,6 +34,15 @@ let conservar = false;
 function reiniciarFormulario() {
     form.reset();
     limpiarErrores(form);
+
+    vehiculoEditandoId = null;
+
+    titulo.textContent = "Registrar vehículo";
+    botonSubmit.textContent = "Registrar vehículo";
+
+    datosIniciales = Object.fromEntries(
+        new FormData(form)
+    );
 }
 
 // La fecha de hoy es el valor por defecto, así reset() y la detección de cambios funcionan
@@ -35,12 +54,7 @@ function hayCambios() {
     return [...form.elements].some(campo => {
         if (!campo.name) return false;
 
-        if (campo.tagName === "SELECT") {
-            const porDefecto = [...campo.options].findIndex(o => o.defaultSelected);
-            return campo.selectedIndex !== Math.max(porDefecto, 0);
-        }
-
-        return campo.value !== campo.defaultValue;
+        return campo.value !== datosIniciales[campo.name];
     });
 }
 
@@ -87,6 +101,70 @@ botonNuevo.addEventListener("click", () => {
     modal.showModal();
 });
 
+document.addEventListener("vehiculo:editar", e => {
+    const vehiculo = e.detail;
+
+    vehiculoEditandoId = vehiculo.id;
+
+    // Cargar los datos del vehículo en el formulario.
+    for (const campo of form.elements) {
+        if (campo.name && vehiculo[campo.name] !== undefined) {
+            campo.value = vehiculo[campo.name];
+        }
+    }
+
+    titulo.textContent = "Editar vehículo";
+    botonSubmit.textContent = "Guardar cambios";
+
+    // Guardar el estado inicial para detectar modificaciones.
+    datosIniciales = Object.fromEntries(
+        new FormData(form)
+    );
+
+    modal.showModal();
+});
+
+document.addEventListener("vehiculo:eliminar", async e => {
+    const vehiculo = e.detail;
+
+    const { isConfirmed } = await Swal.fire({
+        ...swalTema(),
+        icon: "warning",
+        title: "¿Dar de baja este vehículo?",
+        text: `${vehiculo.placa} · ${vehiculo.vehiculo}. El registro se conservará, pero dejará de estar activo.`,
+        showCancelButton: true,
+        confirmButtonText: "Sí, dar de baja",
+        cancelButtonText: "Cancelar",
+        reverseButtons: true
+    });
+
+    if (!isConfirmed) return;
+
+    try {
+        await eliminarVehiculo(vehiculo.id);
+
+        document.dispatchEvent(
+            new CustomEvent("vehiculos:cambio")
+        );
+
+        Swal.fire({
+            ...swalTema(),
+            icon: "success",
+            title: "Vehículo dado de baja",
+            text: `El vehículo ${vehiculo.placa} ya no está activo.`,
+            timer: 2400,
+            showConfirmButton: false
+        });
+
+    } catch (err) {
+        Swal.fire({
+            ...swalTema(),
+            icon: "error",
+            title: "No se pudo dar de baja",
+            text: err.message
+        });
+    }
+});
 
 botonCerrar.addEventListener("click", pedirCierre);
 
@@ -98,6 +176,7 @@ modal.addEventListener("cancel", e => {
         pedirCierre();
     }
 });
+
 
 
 modal.addEventListener("close", () => {
@@ -133,7 +212,11 @@ form.addEventListener("submit", async (e) => {
 
     try {
         // 3. Validar (incluye la regla de placa repetida)
-        const placas = (await cargarVehiculos()).map(v => v.placa);
+        const vehiculos = await cargarVehiculos();
+
+        const placas = vehiculos
+        .filter(v => v.id !== vehiculoEditandoId)
+        .map(v => v.placa);
         const errores = validarVehiculo(datos, placas);
 
         // 4. Marcar campos inválidos
@@ -145,9 +228,11 @@ form.addEventListener("submit", async (e) => {
             return;
         }
 
-        // 6. Guardar en localStorage
-        const vehiculo = await guardarVehiculo(datos);
+        const vehiculo = vehiculoEditandoId !== null
+        ? await actualizarVehiculo(vehiculoEditandoId, datos)
+        : await guardarVehiculo(datos);
 
+        const estabaEditando = vehiculoEditandoId !== null;
         reiniciarFormulario();
         modal.close();
 
@@ -157,30 +242,28 @@ form.addEventListener("submit", async (e) => {
         Swal.fire({
             ...swalTema(),
             icon: "success",
-            title: "Vehículo registrado",
+            title: estabaEditando ? "Vehículo actualizado" : "Vehículo registrado",
             text: `Placa ${vehiculo.placa} · ${vehiculo.vehiculo}`,
             timer: 2400,
             showConfirmButton: false
         });
 
     } catch (err) {
-        await avisarFuera({
-            icon: "error",
-            title: "No se pudo guardar el vehículo",
-            text: err.message
-        });
 
-        modal.showModal();
-    } catch (err) {
-
-        // El servidor rechazó los datos (422): se muestran junto a cada campo y no se pierde nada
+         // El servidor rechazó los datos (422): se muestran junto a cada campo y no se pierde nada
         if (err.estado === 422) {
             marcarInvalidos(form, err.errores);
             mostrarErroresNativos(form);
             return;
         }
 
-        await avisarFuera()
-    }
+        await avisarFuera({
+            icon: "error",
+            title: "No se pudo guardar el vehículo",
+            text: err.message
+        });
+        
+        modal.showModal();
+    } 
 
 });

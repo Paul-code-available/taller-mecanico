@@ -115,6 +115,50 @@ async function guardarVehiculo(datos) {
     return cuerpo;   // el vehículo creado, con su id
 }
 
+async function actualizarVehiculo(id, datos) {
+    const res = await fetch(`${BASE}api/vehiculos.php?id=${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            placa: datos.placa,
+            estado: datos.estado,
+            vehiculo: datos.vehiculo,
+            anio: Number(datos.anio),
+            cliente: datos.cliente
+        })
+    });
+
+    const cuerpo = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+        throw new ErrorApi(
+            cuerpo.error || `Error del servidor (${res.status}).`,
+            res.status,
+            cuerpo.errores
+        );
+    }
+
+    return cuerpo;
+}
+
+async function eliminarVehiculo(id) {
+    const res = await fetch(`${BASE}api/vehiculos.php?id=${id}`, {
+        method: 'DELETE'
+    });
+
+    const cuerpo = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+        throw new ErrorApi(
+            cuerpo.error || `Error del servidor (${res.status}).`,
+            res.status,
+            cuerpo.errores
+        );
+    }
+
+    return cuerpo;
+}
+
 async function guardarOrden(datos) {
     const todas = await cargarOrdenes();
     const ultimo = Math.max(0, ...todas.map(o => parseInt(o.folio.slice(3), 10) || 0));
@@ -151,12 +195,40 @@ const COLS = {
     ],
 
     veh: [
-        ['Placa', r => r.placa, 'id'],
-        ['Vehículo', r => r.vehiculo],
-        ['Año', r => r.anio],
-        ['Cliente', r => r.cliente],
-        ['Estado', r => badge(r.estado)]
+    ['Placa', r => r.placa, 'id'],
+    ['Vehículo', r => r.vehiculo],
+    ['Año', r => r.anio],
+    ['Cliente', r => r.cliente],
+    ['Estado', r => badge(r.estado)],
+    [
+        'Editar',
+        r => el('button', {
+            class: 'btn btn-sec',
+            type: 'button',
+            onclick: () => {
+                document.dispatchEvent(
+                    new CustomEvent('vehiculo:editar', {
+                        detail: r
+                    })
+                );
+            }
+        }, 'Editar')
+    ], 
+    [
+        'Eliminar',
+        r => el('button', {
+            class: 'btn btn-sec',
+            type: 'button',
+            onclick: () => {
+                document.dispatchEvent(
+                    new CustomEvent('vehiculo:eliminar', {
+                        detail: r
+                    })
+                );
+            }
+        }, 'Eliminar')
     ]
+]
 };
 
 /* Shell: sidebar + topbar */
