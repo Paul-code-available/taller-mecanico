@@ -67,7 +67,7 @@
         <form id="form-nuevo-vehiculo" class="modal-form" novalidate>
 
             <h2 id="titulo-vehiculo">Registrar vehículo</h2>
-            <p class="nota">Los datos se guardan en este navegador.</p>
+            <p class="nota">Los datos se guardan en el servidor.</p>
 
             <div class="fila">
                 <div class="campo">
@@ -102,19 +102,6 @@
                 <label for="cliente">Cliente</label>
                 <input id="cliente" name="cliente" type="text" required minlength="3" maxlength="60" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'\-]+" autocomplete="off" placeholder="Nombre completo" aria-describedby="error-cliente">
                 <span class="error-campo" id="error-cliente" data-error-para="cliente"></span>
-            </div>
-
-            <div class="fila">
-                <div class="campo">
-                    <label for="km">Kilometraje</label>
-                    <input id="km" name="km" type="number" required min="0" max="999999" step="1" inputmode="numeric" placeholder="0" aria-describedby="error-km">
-                    <span class="error-campo" id="error-km" data-error-para="km"></span>
-                </div>
-                <div class="campo">
-                    <label for="ultimaVisita">Última visita</label>
-                    <input id="ultimaVisita" name="ultimaVisita" type="date" required aria-describedby="error-ultimaVisita">
-                    <span class="error-campo" id="error-ultimaVisita" data-error-para="ultimaVisita"></span>
-                </div>
             </div>
 
             <div class="acciones">

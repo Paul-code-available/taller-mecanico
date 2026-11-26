@@ -84,17 +84,6 @@ export function validarVehiculo(datos, placasExistentes = []) {
     else if (cliente.length > 60) errores.cliente = "El nombre no puede superar 60 caracteres.";
     else if (!SOLO_LETRAS.test(cliente)) errores.cliente = "Usa solo letras, espacios, puntos, guiones o apóstrofes.";
 
-    // Kilometraje
-    const rawKm = texto(datos.km);
-    if (!rawKm) errores.km = "Escribe el kilometraje.";
-    else if (!/^\d+$/.test(rawKm)) errores.km = "Usa solo números enteros, sin comas ni puntos.";
-    else if (Number(rawKm) > 999999) errores.km = "El kilometraje no puede superar 999,999 km.";
-
-    // Última visita (regla personalizada: no puede ser futura)
-    const visita = texto(datos.ultimaVisita);
-    if (!visita) errores.ultimaVisita = "Selecciona la fecha de la visita.";
-    else if (visita > fechaHoy()) errores.ultimaVisita = "La fecha no puede ser futura.";
-
     // Estado
     if (!texto(datos.estado)) errores.estado = "Selecciona un estado.";
 

@@ -81,36 +81,38 @@ const LS = {
 };
 
 const KEY_ORDENES = 'ordenes_nuevas';
-const KEY_VEHICULOS = 'vehiculos_nuevos';  
 
-/* Órdenes guardadas por el usuario (primero) + órdenes del JSON */
-async function cargarOrdenes() {
-    const base = await cargarJSON('data/ordenes.json');
-    return [...LS.leer(KEY_ORDENES), ...base];
+/* ===== Vehículos: API PHP (api/vehiculos.php) ===== */
+class ErrorApi extends Error {
+    constructor(mensaje, estado, errores = {}) {
+        super(mensaje);
+        this.estado = estado;     // código HTTP
+        this.errores = errores;   // errores por campo (422)
+    }
 }
 
-/* Vehículos guardados por el usuario (primero) + vehículos del JSON */
-async function cargarVehiculos() {
-    const base = await cargarJSON('data/vehiculos.json');
-    return [...LS.leer(KEY_VEHICULOS), ...base];
-}
+const cargarVehiculos = () => cargarJSON('api/vehiculos.php');
 
 async function guardarVehiculo(datos) {
-    const vehiculo = {
-        placa: datos.placa.trim().toUpperCase(),
-        vehiculo: datos.vehiculo.trim(),
-        anio: Number(datos.anio),
-        cliente: datos.cliente.trim(),
-        km: Number(datos.km),
-        ultimaVisita: datos.ultimaVisita,
-        estado: datos.estado
-    };
+    const res = await fetch(BASE + 'api/vehiculos.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            placa: datos.placa,
+            estado: datos.estado,
+            vehiculo: datos.vehiculo,
+            anio: Number(datos.anio),
+            cliente: datos.cliente
+        })
+    });
 
-    if (!LS.guardar(KEY_VEHICULOS, [vehiculo, ...LS.leer(KEY_VEHICULOS)])) {
-        throw new Error('El navegador no permitió guardar los datos.');
+    const cuerpo = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+        throw new ErrorApi(cuerpo.error || `Error del servidor (${res.status}).`, res.status, cuerpo.errores);
     }
 
-    return vehiculo;
+    return cuerpo;   // el vehículo creado, con su id
 }
 
 async function guardarOrden(datos) {
@@ -153,8 +155,6 @@ const COLS = {
         ['Vehículo', r => r.vehiculo],
         ['Año', r => r.anio],
         ['Cliente', r => r.cliente],
-        ['Kilometraje', r => r.km.toLocaleString('es-MX') + ' km', 'r'],
-        ['Última visita', r => r.ultimaVisita],
         ['Estado', r => badge(r.estado)]
     ]
 };

@@ -1,4 +1,4 @@
-import { validarVehiculo, fechaHoy } from "./validators.js";
+import { validarVehiculo } from "./validators.js";
 
 import {
     limpiarError,
@@ -27,8 +27,6 @@ function reiniciarFormulario() {
 }
 
 // La fecha de hoy es el valor por defecto, así reset() y la detección de cambios funcionan
-form.elements.ultimaVisita.max = fechaHoy();
-form.elements.ultimaVisita.defaultValue = fechaHoy();
 form.elements.anio.max = new Date().getFullYear() + 1;
 reiniciarFormulario();
 
@@ -173,6 +171,16 @@ form.addEventListener("submit", async (e) => {
         });
 
         modal.showModal();
+    } catch (err) {
+
+        // El servidor rechazó los datos (422): se muestran junto a cada campo y no se pierde nada
+        if (err.estado === 422) {
+            marcarInvalidos(form, err.errores);
+            mostrarErroresNativos(form);
+            return;
+        }
+
+        await avisarFuera()
     }
 
 });
