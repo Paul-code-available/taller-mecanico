@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+
+    <title>Inventario · Taller Mecánico</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    >
+
+    <!-- Establecer automaticamente fondo claro u oscuro -->
+    <script>
+        try {
+            const guardado = localStorage.getItem('tema');
+
+            document.documentElement.dataset.theme = guardado === 'light' || guardado === 'dark'
+                    ? guardado
+                    : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        } catch (e) {
+            document.documentElement.dataset.theme = 'dark';
+        }
+    </script>
+
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+
+<!-- data-* permiten guardar informacion adicional en los elementos HTML para que js los consulte. data-page indica que la pagina pertenece al apartado de inventario -->
+<body data-page="inventario">
+
+    <div class="app">
+
+        <!-- etiqueta que representa contenido complementario al contenido principal. por ejemplo: const sidebar = document.getElementById('sidebar'); -->
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <div class="main">
+
+            <header class="topbar" id="topbar"></header>
+
+            <main class="content">
+
+                <div class="head">
+                    <div class="head-titulo">
+                        <h1>Inventario</h1>
+                        <p>Control de refacciones y piezas del taller</p>
+                    </div>
+                    <div class="head-acciones">
+                        <!-- type define el tipo de boton: button:boton normal, submit: envia formulario, reset: restablece los campos, al estar dentro de un fornulario se considera submit si no se especifica su tipo -->
+                        <button class="btn btn-sec" id="nueva-refaccion" type="button">Nueva refacción</button>
+                        <button class="btn" id="nuevo-movimiento" type="button">+ Registrar movimiento</button>
+                    </div>
+                </div>
+
+                <!-- section agrupa contenido relacionado entre si y que pertenece a una misma seccion de la pagina -->
+                <section class="kpis" id="kpis" aria-label="Indicadores del inventario"></section>
+
+                <div class="tabs" id="tabs" role="group" aria-label="Vista del inventario">
+                    <button class="tab" type="button" data-tab="refacciones" aria-selected="true">Refacciones</button>
+                    <button class="tab" type="button" data-tab="movimientos" aria-selected="false">Movimientos</button>
+                </div>
+
+                <div class="panel" id="panel-refacciones">
+                    <div class="filtros">
+                        <!-- role: indica indica q una funcion cumple un elemento html para las tecnologias de asistencia. aria-label: proporciona un nombre o descripcion accesible a un elemento.   -->
+                        <div class="chips" id="chips-estado" role="group" aria-label="Filtrar por estado"></div>
+                        <div class="chips" id="chips-cat" role="group" aria-label="Filtrar por categoría"></div>
+                    </div>
+
+                    <section class="card tw" aria-label="Tabla de refacciones">
+                        <div id="tbl"></div>
+                    </section>
+                </div>
+
+                <div class="panel" id="panel-movimientos" hidden>
+                    <div class="chips" id="chips-tipo" role="group" aria-label="Filtrar por tipo de movimiento"></div>
+
+                    <section class="card tw" aria-label="Historial de movimientos">
+                        <div id="tbl-mov"></div>
+                    </section>
+                </div>
+
+            </main>
+
+        </div>
+
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <!-- Nueva / editar refacción -->
+    <!-- dialog: muestra una ventana encima de la pantalla principal, [por ejemplo al precionar un boton aparece una ventana con los campos para establecer un nuevo dato. se puede abrir mediante HTML. aria-labelledby = este atributo indica que elemento HTML contiene el tituloque identifica al dialogo, el valor de aria-labelledby apunta al id del titulo -->
+    <dialog id="modal-refaccion" aria-labelledby="titulo-refaccion">
+
+        <!-- form: etiqueta para crear un formulario. Novalidate: desactiva las validaciones automaticas para poner unas propias con js -->
+        <form id="form-refaccion" class="modal-form" novalidate>
+
+            <h2 id="titulo-refaccion">Nueva refacción</h2>
+            <p class="nota">Los datos se guardan en el servidor.</p>
+
+            <div class="fila">
+                <div class="campo">
+                    <label for="codigo">Código</label>
+                    <input id="codigo" name="codigo" type="text" required maxlength="20" autocomplete="off" placeholder="LUB-001" style="text-transform:uppercase" aria-describedby="error-codigo">
+                    <span class="error-campo" id="error-codigo" data-error-para="codigo"></span>
+                </div>
+                <div class="campo">
+                    <label for="categoria">Categoría</label>
+                    <select id="categoria" name="categoria" required aria-describedby="error-categoria">
+                        <option value="">Selecciona…</option>
+                        <option>Lubricantes</option>
+                        <option>Filtros</option>
+                        <option>Frenos</option>
+                        <option>Encendido</option>
+                        <option>Motor</option>
+                        <option>Suspensión</option>
+                        <option>Eléctrico</option>
+                        <option>Diagnóstico</option>
+                    </select>
+                    <span class="error-campo" id="error-categoria" data-error-para="categoria"></span>
+                </div>
+            </div>
+
+            <div class="campo">
+                <label for="nombre-refaccion">Nombre de la refacción</label>
+                <input id="nombre-refaccion" name="nombre" type="text" required minlength="3" maxlength="80" autocomplete="off" placeholder="Aceite Castrol 5W-30" aria-describedby="error-nombre">
+                <span class="error-campo" id="error-nombre" data-error-para="nombre"></span>
+            </div>
+
+            <div class="fila">
+                <div class="campo">
+                    <label for="proveedor">Proveedor</label>
+                    <!-- inputs: permite crear campos donde el usuario puede introducir texto y el type determina el comportamiento del campo -->
+                    <input id="proveedor" name="proveedor" type="text" required minlength="2" maxlength="60" autocomplete="off" placeholder="Castrol MX" aria-describedby="error-proveedor">
+                    <span class="error-campo" id="error-proveedor" data-error-para="proveedor"></span>
+                </div>
+                <div class="campo">
+                    <label for="unidad">Unidad</label>
+                    <select id="unidad" name="unidad" required aria-describedby="error-unidad">
+                        <option selected>pza</option>
+                        <option>litro</option>
+                        <option>juego</option>
+                        <option>kit</option>
+                        <option>metro</option>
+                    </select>
+                    <span class="error-campo" id="error-unidad" data-error-para="unidad"></span>
+                </div>
+            </div>
+
+            <div class="fila-3">
+                <div class="campo">
+                    <label for="stock">Stock inicial</label>
+                    <input id="stock" name="stock" type="number" required min="0" max="999999" step="1" inputmode="numeric" placeholder="0" aria-describedby="error-stock ayuda-stock">
+                    <span class="error-campo" id="error-stock" data-error-para="stock"></span>
+                </div>
+                <div class="campo">
+                    <label for="stock_minimo">Stock mínimo</label>
+                    <input id="stock_minimo" name="stock_minimo" type="number" required min="0" max="999999" step="1" inputmode="numeric" placeholder="5" aria-describedby="error-stock_minimo">
+                    <span class="error-campo" id="error-stock_minimo" data-error-para="stock_minimo"></span>
+                </div>
+                <div class="campo">
+                    <label for="precio_compra">Precio de compra</label>
+                    <input id="precio_compra" name="precio_compra" type="number" required min="0.01" step="0.01" inputmode="decimal" placeholder="200.00" aria-describedby="error-precio_compra">
+                    <span class="error-campo" id="error-precio_compra" data-error-para="precio_compra"></span>
+                </div>
+            </div>
+
+            <div class="campo">
+                <label for="precio_venta">Precio de venta</label>
+                <input id="precio_venta" name="precio_venta" type="number" required min="0.01" step="0.01" inputmode="decimal" placeholder="280.00" aria-describedby="error-precio_venta">
+                <span class="error-campo" id="error-precio_venta" data-error-para="precio_venta"></span>
+                <span class="ayuda" id="ayuda-stock"></span>
+            </div>
+
+            <div class="acciones">
+                <button type="button" class="btn btn-sec" id="cerrar-refaccion">Cancelar</button>
+                <button type="submit" class="btn">Guardar refacción</button>
+            </div>
+
+        </form>
+
+    </dialog>
+
+    <!-- Registrar movimiento -->
+    <dialog id="modal-movimiento" aria-labelledby="titulo-movimiento">
+
+        <form id="form-movimiento" class="modal-form" novalidate>
+
+            <h2 id="titulo-movimiento">Registrar movimiento</h2>
+            <p class="nota">Cada movimiento actualiza el stock y queda en el historial.</p>
+
+            <div class="campo">
+                <label for="refaccion_id">Refacción</label>
+                <select id="refaccion_id" name="refaccion_id" required aria-describedby="error-refaccion_id">
+                    <option value="">Selecciona una refacción</option>
+                </select>
+                <span class="error-campo" id="error-refaccion_id" data-error-para="refaccion_id"></span>
+            </div>
+
+            <div class="fila">
+                <div class="campo">
+                    <label for="tipo">Tipo</label>
+                    <select id="tipo" name="tipo" required aria-describedby="error-tipo ayuda-tipo">
+                        <option selected>Entrada</option>
+                        <option>Salida</option>
+                        <option>Ajuste</option>
+                    </select>
+                    <span class="error-campo" id="error-tipo" data-error-para="tipo"></span>
+                </div>
+                <div class="campo">
+                    <label for="cantidad" id="etiqueta-cantidad">Cantidad</label>
+                    <input id="cantidad" name="cantidad" type="number" required min="1" max="999999" step="1" inputmode="numeric" placeholder="1" aria-describedby="error-cantidad">
+                    <span class="error-campo" id="error-cantidad" data-error-para="cantidad"></span>
+                </div>
+            </div>
+
+            <p class="ayuda" id="ayuda-tipo"></p>
+
+            <div class="campo">
+                <label for="motivo">Motivo</label>
+                <input id="motivo" name="motivo" type="text" required minlength="3" maxlength="120" autocomplete="off" placeholder="Ej. Compra a proveedor, Orden OS-1042" aria-describedby="error-motivo">
+                <span class="error-campo" id="error-motivo" data-error-para="motivo"></span>
+            </div>
+
+            <div class="acciones">
+                <button type="button" class="btn btn-sec" id="cerrar-movimiento">Cancelar</button>
+                <button type="submit" class="btn">Registrar movimiento</button>
+            </div>
+
+        </form>
+
+    </dialog>
+
+    <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
+    <script src="../app.js"></script>
+    <script type="module" src="../js/inventario.js"></script>
+
+</body>
+</html>
