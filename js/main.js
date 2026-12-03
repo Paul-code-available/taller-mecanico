@@ -25,6 +25,8 @@ let conservar = false;
 function reiniciarFormulario() {
     form.reset();
     limpiarErrores(form);
+
+    document.dispatchEvent(new Event("orden:form-reset"));
 }
 
 // La fecha de hoy es el valor por defecto, así reset() y la detección de cambios funcionan

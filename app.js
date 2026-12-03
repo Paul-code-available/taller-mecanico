@@ -92,6 +92,112 @@ class ErrorApi extends Error {
 }
 
 const cargarVehiculos = () => cargarJSON('api/vehiculos.php');
+const cargarOrdenes = () => cargarJSON('api/ordenes.php');
+const cargarClientes = () => cargarJSON('api/clientes.php');
+const cargarMecanicos = () => cargarJSON('api/mecanicos.php');
+const cargarServicios = () => cargarJSON('api/servicios.php');
+
+/* Agrega las opciones recibidas de la API a un select. */
+function llenarSelect(select, registros, texto, placeholder) {
+    select.replaceChildren(new Option(placeholder, ''));
+
+    registros.forEach(registro => {
+        select.add(new Option(texto(registro), registro.id));
+    });
+}
+
+/* Carga los datos necesarios para crear una orden. */
+async function cargarCatalogosOrden() {
+    const cliente = $('#cliente_id');
+    const vehiculo = $('#vehiculo_id');
+    const servicio = $('#servicio_id');
+    const mecanico = $('#mecanico_id');
+    const total = $('#total');
+
+    if (!cliente || !vehiculo || !servicio || !mecanico || !total) return;
+
+    try {
+        const [clientes, vehiculos, servicios, mecanicos] = await Promise.all([
+            cargarClientes(),
+            cargarVehiculos(),
+            cargarServicios(),
+            cargarMecanicos()
+        ]);
+
+        // Clientes
+        llenarSelect(
+            cliente,
+            clientes,
+            c => c.nombre,
+            'Selecciona un cliente…'
+        );
+
+        // Vehículos: inicialmente no se muestra ninguno.
+        vehiculo.replaceChildren(
+            new Option('Primero selecciona un cliente…', '')
+        );
+        vehiculo.disabled = true;
+
+        // Servicios activos
+        llenarSelect(
+            servicio,
+            servicios,
+            s => `${s.nombre} — ${money(Number(s.precio_base))}`,
+            'Selecciona un servicio…'
+        );
+
+        // Solo mecánicos disponibles
+        llenarSelect(
+            mecanico,
+            mecanicos.filter(m => m.estado === 'Disponible'),
+            m => m.nombre,
+            'Selecciona un mecánico…'
+        );
+
+        // Al seleccionar un cliente, filtrar sus vehículos.
+        cliente.addEventListener('change', () => {
+            const clienteId = cliente.value;
+
+            const propios = vehiculos.filter(
+                v => String(v.cliente_id) === clienteId
+            );
+
+            llenarSelect(
+                vehiculo,
+                propios,
+                v => `${v.vehiculo} ${v.anio} — ${v.placa}`,
+                propios.length
+                    ? 'Selecciona un vehículo…'
+                    : 'Este cliente no tiene vehículos'
+            );
+
+            vehiculo.disabled = propios.length === 0;
+        });
+
+        // Al seleccionar un servicio, proponer su precio base.
+        servicio.addEventListener('change', () => {
+            const seleccionado = servicios.find(
+                s => String(s.id) === servicio.value
+            );
+
+            total.value = seleccionado
+                ? Number(seleccionado.precio_base).toFixed(2)
+                : '';
+        });
+
+        document.addEventListener('orden:form-reset', () => {
+        vehiculo.replaceChildren(
+                new Option('Primero selecciona un cliente…', '')
+            );
+
+            vehiculo.disabled = true;
+        });
+
+    } catch (error) {
+        console.error('Error al cargar catálogos:', error);
+        toast('No se pudieron cargar los datos del formulario.');
+    }
+}
 
 async function guardarVehiculo(datos) {
     const res = await fetch(BASE + 'api/vehiculos.php', {
@@ -159,27 +265,37 @@ async function eliminarVehiculo(id) {
     return cuerpo;
 }
 
+
 async function guardarOrden(datos) {
-    const todas = await cargarOrdenes();
-    const ultimo = Math.max(0, ...todas.map(o => parseInt(o.folio.slice(3), 10) || 0));
+    const res = await fetch(BASE + 'api/ordenes.php', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            cliente_id: Number(datos.cliente_id),
+            vehiculo_id: Number(datos.vehiculo_id),
+            servicio_id: Number(datos.servicio_id),
+            mecanico_id: Number(datos.mecanico_id),
+            estado: datos.estado,
+            fecha: datos.fecha,
+            total: datos.total
+        })
+    });
 
-    const orden = {
-        folio: 'OS-' + (ultimo + 1),
-        cliente: datos.cliente.trim(),
-        vehiculo: datos.vehiculo.trim(),
-        servicio: datos.servicio,
-        mecanico: datos.mecanico,
-        estado: datos.estado,
-        fecha: datos.fecha,
-        total: Number(datos.total)
-    };
+    const cuerpo = await res.json().catch(() => ({}));
 
-    if (!LS.guardar(KEY_ORDENES, [orden, ...LS.leer(KEY_ORDENES)])) {
-        throw new Error('El navegador no permitió guardar los datos.');
+    if (!res.ok) {
+        throw new ErrorApi(
+            cuerpo.error || `Error del servidor (${res.status}).`,
+            res.status,
+            cuerpo.errores || {}
+        );
     }
 
-    return orden;
+    return cuerpo;
 }
+
 
 /* Columnas: [encabezado, render(fila) -> texto o nodo, clase] */
 const COLS = {
@@ -362,6 +478,11 @@ function toast(msg) {
     clearTimeout(tt);
 
     tt = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// Cargar los catálogos al entrar a la página de órdenes.
+if (page === 'ordenes') {
+    cargarCatalogosOrden();
 }
 
 document.querySelectorAll('[data-soon]').forEach(a => {

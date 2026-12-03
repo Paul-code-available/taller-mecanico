@@ -69,58 +69,57 @@
         <h2 id="titulo-orden">Nueva orden de servicio</h2>
         <p class="nota">El folio se asigna automáticamente al guardar.</p>
 
+        
         <div class="campo">
-            <label for="cliente">Cliente</label>
-            <input id="cliente" name="cliente" type="text" required minlength="3" maxlength="60"
-                pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'\-]+" autocomplete="off" placeholder="Nombre completo"
-                aria-describedby="error-cliente">
-            <span class="error-campo" id="error-cliente" data-error-para="cliente"></span>
+            <label for="cliente_id">Cliente</label>
+            <select id="cliente_id" name="cliente_id" required
+                aria-describedby="error-cliente_id">
+                <option value="">Selecciona un cliente…</option>
+            </select>
+            <span class="error-campo" id="error-cliente_id" data-error-para="cliente_id"></span>
         </div>
 
         <div class="fila">
-        <div class="campo">
-            <label for="vehiculo">Vehículo</label>
-            <input id="vehiculo" name="vehiculo" type="text" required minlength="3" maxlength="40"
-                autocomplete="off" placeholder="Ej. Nissan Versa 2019" aria-describedby="error-vehiculo">
-            <span class="error-campo" id="error-vehiculo" data-error-para="vehiculo"></span>
-        </div>
-        <div class="campo">
-            <label for="servicio">Servicio</label>
-            <select id="servicio" name="servicio" required aria-describedby="error-servicio">
-                <option value="">Selecciona…</option>
-                <option>Cambio de aceite</option>
-                <option>Cambio de frenos</option>
-                <option>Afinación mayor</option>
-                <option>Diagnóstico eléctrico</option>
-                <option>Suspensión delantera</option>
-                <option>Revisión de A/C</option>
-                <option>Cambio de banda</option>
-                <option>Alineación y balanceo</option>
-            </select>
-            <span class="error-campo" id="error-servicio" data-error-para="servicio"></span>
-        </div>
+            <div class="campo">
+                <label for="vehiculo_id">Vehículo</label>
+                <select id="vehiculo_id" name="vehiculo_id" required disabled
+                    aria-describedby="error-vehiculo_id">
+                    <option value="">Primero selecciona un cliente…</option>
+                </select>
+                <span class="error-campo" id="error-vehiculo_id" data-error-para="vehiculo_id"></span>
+            </div>
+
+            <div class="campo">
+                <label for="servicio_id">Servicio</label>
+                <select id="servicio_id" name="servicio_id" required
+                    aria-describedby="error-servicio_id">
+                    <option value="">Selecciona un servicio…</option>
+                </select>
+                <span class="error-campo" id="error-servicio_id" data-error-para="servicio_id"></span>
+            </div>
         </div>
 
         <div class="fila">
-        <div class="campo">
-            <label for="mecanico">Mecánico</label>
-            <select id="mecanico" name="mecanico" required aria-describedby="error-mecanico">
-                <option value="">Selecciona…</option>
-                <option>Luis Ortega</option>
-                <option>Marco Ruiz</option>
-                <option>Iván Soto</option>
-            </select>
-            <span class="error-campo" id="error-mecanico" data-error-para="mecanico"></span>
+            <div class="campo">
+                <label for="mecanico_id">Mecánico</label>
+                <select id="mecanico_id" name="mecanico_id" required
+                    aria-describedby="error-mecanico_id">
+                    <option value="">Selecciona un mecánico…</option>
+                </select>
+                <span class="error-campo" id="error-mecanico_id" data-error-para="mecanico_id"></span>
+            </div>
+
+            <div class="campo">
+                <label for="estado">Estado</label>
+                <select id="estado" name="estado" required aria-describedby="error-estado">
+                    <option value="Pendiente" selected>Pendiente</option>
+                    <option value="En proceso">En proceso</option>
+                </select>
+                <span class="error-campo" id="error-estado" data-error-para="estado"></span>
+            </div>
         </div>
-        <div class="campo">
-            <label for="estado">Estado</label>
-            <select id="estado" name="estado" required aria-describedby="error-estado">
-                <option selected>Pendiente</option>
-                <option>En proceso</option>
-            </select>
-            <span class="error-campo" id="error-estado" data-error-para="estado"></span>
-        </div>
-        </div>
+
+       
 
         <div class="fila">
         <div class="campo">
