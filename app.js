@@ -265,7 +265,7 @@ $('#sidebar').replaceChildren(
 
     el('nav', { class: 'nav', 'aria-label': 'Principal' },
         NAV.map(([k, t]) => {
-            const live = k === 'inicio' || k === 'ordenes' || k === 'vehiculos';
+            const live = ['inicio', 'ordenes', 'vehiculos', 'mecanicos', 'inventario'].includes(k);
             const href = k === 'inicio' ? HREF_INICIO : (inPages ? '' : 'pages/') + k + '.html';
 
             return el('a', {
