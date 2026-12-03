@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+
+    <title>Mecánicos · Taller Mecánico</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    >
+
+    <script>
+        try {
+            const guardado = localStorage.getItem('tema');
+
+            document.documentElement.dataset.theme =
+                guardado === 'light' || guardado === 'dark'
+                    ? guardado
+                    : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        } catch (e) {
+            document.documentElement.dataset.theme = 'dark';
+        }
+    </script>
+
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+
+<body data-page="mecanicos">
+
+    <div class="app">
+
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <div class="main">
+
+            <header class="topbar" id="topbar"></header>
+
+            <main class="content">
+
+                <div class="head">
+                    <div class="head-titulo">
+                        <h1>Mecánicos</h1>
+                        <p>Personal técnico del taller y su asignación de trabajo</p>
+                    </div>
+                    <button class="btn" id="nuevo" type="button">+ Nuevo mecánico</button>
+                </div>
+
+                <div class="chips" id="chips" role="group" aria-label="Filtrar por estado"></div>
+
+                <section class="mec-grid" id="lista" aria-label="Lista de mecánicos"></section>
+
+            </main>
+
+        </div>
+
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <dialog id="modal-mecanico" aria-labelledby="titulo-mecanico">
+
+        <form id="form-mecanico" class="modal-form" novalidate>
+
+            <h2 id="titulo-mecanico">Nuevo mecánico</h2>
+            <p class="nota">Los datos se guardan en el servidor.</p>
+
+            <div class="campo">
+                <label for="nombre">Nombre completo</label>
+                <input id="nombre" name="nombre" type="text" required minlength="3" maxlength="60" autocomplete="off" placeholder="Carlos Hernández" aria-describedby="error-nombre">
+                <span class="error-campo" id="error-nombre" data-error-para="nombre"></span>
+            </div>
+
+            <div class="campo">
+                <label for="especialidad">Especialidad</label>
+                <input id="especialidad" name="especialidad" type="text" required minlength="3" maxlength="60" autocomplete="off" placeholder="Motor y transmisión" aria-describedby="error-especialidad">
+                <span class="error-campo" id="error-especialidad" data-error-para="especialidad"></span>
+            </div>
+
+            <div class="fila">
+                <div class="campo">
+                    <label for="telefono">Teléfono</label>
+                    <input id="telefono" name="telefono" type="tel" required inputmode="numeric" maxlength="14" autocomplete="off" placeholder="613 155 6681" aria-describedby="error-telefono">
+                    <span class="error-campo" id="error-telefono" data-error-para="telefono"></span>
+                </div>
+                <div class="campo">
+                    <label for="email">Correo</label>
+                    <input id="email" name="email" type="email" required maxlength="100" autocomplete="off" placeholder="mecanico@taller.mx" aria-describedby="error-email">
+                    <span class="error-campo" id="error-email" data-error-para="email"></span>
+                </div>
+            </div>
+
+            <div class="campo">
+                <label for="estado">Estado</label>
+                <select id="estado" name="estado" required aria-describedby="error-estado">
+                    <option selected>Disponible</option>
+                    <option>Ocupado</option>
+                    <option>Fuera de servicio</option>
+                </select>
+                <span class="error-campo" id="error-estado" data-error-para="estado"></span>
+            </div>
+
+            <div class="acciones">
+                <button type="button" class="btn btn-sec" id="cerrar">Cancelar</button>
+                <button type="submit" class="btn">Guardar mecánico</button>
+            </div>
+
+        </form>
+
+    </dialog>
+
+    <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
+    <script src="../app.js"></script>
+    <script type="module" src="../js/mecanicos.js"></script>
+
+</body>
+</html>
