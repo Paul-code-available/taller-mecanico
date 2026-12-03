@@ -13,6 +13,8 @@ const modal = document.querySelector("#modal-vehiculo");
 
 const form = document.querySelector("#form-nuevo-vehiculo");
 
+const clientesCargados = cargarClientes();
+
 const botonNuevo = document.querySelector("#nuevo");
 
 const botonCerrar = document.querySelector("#cerrar");
@@ -97,11 +99,14 @@ async function pedirCierre() {
 }
 
 
-botonNuevo.addEventListener("click", () => {
+botonNuevo.addEventListener("click", async () => {
+    await clientesCargados;
     modal.showModal();
 });
 
-document.addEventListener("vehiculo:editar", e => {
+document.addEventListener("vehiculo:editar", async e => {
+    await clientesCargados;
+
     const vehiculo = e.detail;
 
     vehiculoEditandoId = vehiculo.id;
@@ -116,7 +121,6 @@ document.addEventListener("vehiculo:editar", e => {
     titulo.textContent = "Editar vehículo";
     botonSubmit.textContent = "Guardar cambios";
 
-    // Guardar el estado inicial para detectar modificaciones.
     datosIniciales = Object.fromEntries(
         new FormData(form)
     );
@@ -267,3 +271,32 @@ form.addEventListener("submit", async (e) => {
     } 
 
 });
+
+async function cargarClientes() {
+    const select = document.querySelector('#cliente_id');
+
+    try {
+        const respuesta = await fetch('../api/clientes.php');
+
+        if (!respuesta.ok) {
+            throw new Error('No se pudieron cargar los clientes.');
+        }
+
+        const clientes = await respuesta.json();
+
+        select.innerHTML = '<option value="">Selecciona un cliente</option>';
+
+        clientes.forEach(cliente => {
+            const opcion = document.createElement('option');
+
+            opcion.value = cliente.id;
+            opcion.textContent = cliente.nombre;
+
+            select.appendChild(opcion);
+        });
+
+    } catch (error) {
+        console.error('Error al cargar clientes:', error);
+        select.innerHTML = '<option value="">Error al cargar clientes</option>';
+    }
+}

@@ -76,14 +76,11 @@ export function validarVehiculo(datos, placasExistentes = []) {
     if (!rawAnio) errores.anio = "Escribe el año.";
     else if (!/^\d{4}$/.test(rawAnio)) errores.anio = "El año debe tener 4 dígitos.";
     else if (Number(rawAnio) < 1980 || Number(rawAnio) > maxAnio) errores.anio = `El año debe estar entre 1980 y ${maxAnio}.`;
-
+    
     // Cliente
-    const cliente = texto(datos.cliente);
-    if (!cliente) errores.cliente = "Escribe el nombre del cliente.";
-    else if (cliente.length < 3) errores.cliente = "El nombre debe tener al menos 3 caracteres.";
-    else if (cliente.length > 60) errores.cliente = "El nombre no puede superar 60 caracteres.";
-    else if (!SOLO_LETRAS.test(cliente)) errores.cliente = "Usa solo letras, espacios, puntos, guiones o apóstrofes.";
-
+    if (!texto(datos.cliente_id)) {
+        errores.cliente_id = "Selecciona un cliente.";
+    }
     // Estado
     if (!texto(datos.estado)) errores.estado = "Selecciona un estado.";
 

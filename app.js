@@ -102,7 +102,7 @@ async function guardarVehiculo(datos) {
             estado: datos.estado,
             vehiculo: datos.vehiculo,
             anio: Number(datos.anio),
-            cliente: datos.cliente
+            cliente_id: Number(datos.cliente_id)
         })
     });
 
@@ -124,7 +124,7 @@ async function actualizarVehiculo(id, datos) {
             estado: datos.estado,
             vehiculo: datos.vehiculo,
             anio: Number(datos.anio),
-            cliente: datos.cliente
+            cliente_id: Number(datos.cliente_id)
         })
     });
 

@@ -1,29 +1,35 @@
+
 <?php
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/db.php';
 
-const CAMPOS   = ['placa', 'estado', 'vehiculo', 'anio', 'cliente'];
-const ESTADOS  = ['En espera', 'En taller'];
+const CAMPOS = ['placa', 'estado', 'vehiculo', 'anio', 'cliente_id'];
+const ESTADOS = ['En espera', 'En taller'];
 const ANIO_MIN = 1980;
 
 
 /* ---------- Validación ---------- */
 
-// Longitud en caracteres (no en bytes) sin depender de la extensión mbstring
+// Longitud en caracteres (no en bytes) sin depender de mbstring.
 function longitud(string $texto): int
 {
     return (int) preg_match_all('/./us', $texto);
 }
 
-// Solo se aceptan los cinco campos de negocio (el cliente nunca decide el id).
+// Solo se aceptan los cinco campos de negocio.
 function normalizar(array $entrada): array
 {
     $datos = [];
+
     foreach (CAMPOS as $campo) {
         $v = $entrada[$campo] ?? null;
         $datos[$campo] = is_string($v) ? trim($v) : $v;
     }
-    if (is_string($datos['placa'])) $datos['placa'] = strtoupper($datos['placa']);
+
+    if (is_string($datos['placa'])) {
+        $datos['placa'] = strtoupper($datos['placa']);
+    }
+
     return $datos;
 }
 
@@ -32,55 +38,106 @@ function validar(array $d, array $existentes): array
     $e = [];
 
     foreach (CAMPOS as $campo) {
-        if (!isset($d[$campo]) || $d[$campo] === '') $e[$campo] = 'Este campo es obligatorio.';
+        if (!isset($d[$campo]) || $d[$campo] === '') {
+            $e[$campo] = 'Este campo es obligatorio.';
+        }
     }
 
+    // Validar placa.
     if (!isset($e['placa'])) {
         $p = $d['placa'];
-        if (!is_string($p) || strlen($p) < 5 || strlen($p) > 10 || !preg_match('/^[A-Z0-9]+(-[A-Z0-9]+){0,2}$/', $p)) {
+
+        if (
+            !is_string($p) ||
+            strlen($p) < 5 ||
+            strlen($p) > 10 ||
+            !preg_match('/^[A-Z0-9]+(-[A-Z0-9]+){0,2}$/', $p)
+        ) {
             $e['placa'] = 'Placa inválida: 5 a 10 caracteres con letras, números y guiones (ej. BCS-421-A).';
+
         } elseif (in_array($p, array_column($existentes, 'placa'), true)) {
             $e['placa'] = 'Ya existe un vehículo con esa placa.';
         }
     }
 
-    if (!isset($e['estado']) && !in_array($d['estado'], ESTADOS, true)) {
+    // Validar estado.
+    if (
+        !isset($e['estado']) &&
+        !in_array($d['estado'], ESTADOS, true)
+    ) {
         $e['estado'] = 'Estado no permitido. Usa: ' . implode(' o ', ESTADOS) . '.';
     }
 
+    // Validar marca y modelo.
     if (!isset($e['vehiculo'])) {
         $v = $d['vehiculo'];
-        if (!is_string($v) || longitud($v) < 3 || longitud($v) > 40 || !preg_match('/^[\p{L}0-9 .\-]+$/u', $v)) {
+
+        if (
+            !is_string($v) ||
+            longitud($v) < 3 ||
+            longitud($v) > 40 ||
+            !preg_match('/^[\p{L}0-9 .\-]+$/u', $v)
+        ) {
             $e['vehiculo'] = 'Marca y modelo inválidos: 3 a 40 caracteres (letras, números, espacios, puntos o guiones).';
         }
     }
 
+    // Validar año.
     if (!isset($e['anio'])) {
         $a = $d['anio'];
         $maximo = (int) date('Y') + 1;
-        if (!is_int($a) && !(is_string($a) && ctype_digit($a))) {
+
+        if (
+            !is_int($a) &&
+            !(is_string($a) && ctype_digit($a))
+        ) {
             $e['anio'] = 'El año debe ser un número entero.';
-        } elseif ((int) $a < ANIO_MIN || (int) $a > $maximo) {
+
+        } elseif (
+            (int) $a < ANIO_MIN ||
+            (int) $a > $maximo
+        ) {
             $e['anio'] = "El año debe estar entre " . ANIO_MIN . " y $maximo.";
         }
     }
 
-    if (!isset($e['cliente'])) {
-        $c = $d['cliente'];
-        if (!is_string($c) || longitud($c) < 3 || longitud($c) > 60 || !preg_match("/^[\p{L} .'\-]+$/u", $c)) {
-            $e['cliente'] = 'Cliente inválido: 3 a 60 caracteres (letras, espacios, puntos, guiones o apóstrofes).';
+    // Validar ID del cliente.
+    if (!isset($e['cliente_id'])) {
+        $idCliente = filter_var(
+            $d['cliente_id'],
+            FILTER_VALIDATE_INT
+        );
+
+        if ($idCliente === false || $idCliente < 1) {
+            $e['cliente_id'] = 'Selecciona un cliente válido.';
         }
     }
 
     return $e;
 }
 
-/* ---------- POST ---------- */
+// Consultar cliente activo.
+function obtenerCliente(PDO $pdo, int $id): ?array
+{
+    $stmt = $pdo->prepare(
+        "SELECT id, nombre
+         FROM clientes
+         WHERE id = :id AND activo = 1"
+    );
 
+    $stmt->execute(['id' => $id]);
+
+    $cliente = $stmt->fetch();
+
+    return $cliente ?: null;
+}
+
+
+/* ---------- POST ---------- */
 
 function crearVehiculo(): void
 {
-    // Leer el cuerpo JSON de la petición.
+    // Leer cuerpo JSON.
     $entrada = json_decode(file_get_contents('php://input'), true);
 
     if (!is_array($entrada)) {
@@ -92,7 +149,7 @@ function crearVehiculo(): void
     try {
         $pdo = conectar();
 
-        // Consultar las placas existentes para conservar la validación.
+        // Consultar placas existentes.
         $stmt = $pdo->query("SELECT placa FROM vehiculos");
         $existentes = $stmt->fetchAll();
 
@@ -105,27 +162,50 @@ function crearVehiculo(): void
             ], 422);
         }
 
-        // Convertir el año a entero.
+        // Comprobar que el cliente exista y esté activo.
+        $cliente = obtenerCliente(
+            $pdo,
+            (int) $datos['cliente_id']
+        );
+
+        if (!$cliente) {
+            responder([
+                'error' => 'Datos inválidos.',
+                'errores' => [
+                    'cliente_id' => 'El cliente seleccionado no existe o está inactivo.'
+                ]
+            ], 422);
+        }
+
+        $datos['cliente_id'] = (int) $cliente['id'];
+        $datos['cliente'] = $cliente['nombre'];
+
+        // Convertir año a entero.
         $datos['anio'] = (int) $datos['anio'];
 
-        // Insertar el vehículo.
+        // Insertar vehículo.
         $sql = "INSERT INTO vehiculos
-                (placa, estado, vehiculo, anio, cliente)
+                (placa, estado, vehiculo, anio, cliente_id, cliente)
                 VALUES
-                (:placa, :estado, :vehiculo, :anio, :cliente)";
+                (:placa, :estado, :vehiculo, :anio, :cliente_id, :cliente)";
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($datos);
 
-        // Recuperar el ID generado por AUTO_INCREMENT.
-        $nuevo = ['id' => (int) $pdo->lastInsertId()] + $datos;
+        // Recuperar ID generado.
+        $nuevo = [
+            'id' => (int) $pdo->lastInsertId()
+        ] + $datos;
 
         responder($nuevo, 201);
 
     } catch (PDOException $e) {
 
-        // MySQL 1062 = entrada duplicada en un índice UNIQUE.
-        if (isset($e->errorInfo[1]) && (int) $e->errorInfo[1] === 1062) {
+        // MySQL 1062 = entrada duplicada.
+        if (
+            isset($e->errorInfo[1]) &&
+            (int) $e->errorInfo[1] === 1062
+        ) {
             responder([
                 'error' => 'Datos inválidos.',
                 'errores' => [
@@ -134,10 +214,14 @@ function crearVehiculo(): void
             ], 422);
         }
 
-        responder(['error' => 'No se pudo guardar el vehículo.'], 500);
+        responder([
+            'error' => 'No se pudo guardar el vehículo.'
+        ], 500);
     }
 }
 
+
+/* ---------- PUT ---------- */
 
 function actualizarVehiculo(int $id): void
 {
@@ -152,24 +236,30 @@ function actualizarVehiculo(int $id): void
     try {
         $pdo = conectar();
 
-        // Comprobar que el vehículo exista.
+        // Comprobar que el vehículo exista y esté activo.
         $stmt = $pdo->prepare(
-            "SELECT id FROM vehiculos WHERE id = :id AND activo = 1"
+            "SELECT id
+             FROM vehiculos
+             WHERE id = :id AND activo = 1"
         );
+
         $stmt->execute(['id' => $id]);
 
         if (!$stmt->fetch()) {
             responder(['error' => 'Vehículo no encontrado.'], 404);
         }
 
-        // Obtener las placas de los demás vehículos.
-        // Excluimos el vehículo actual para permitir conservar su placa.
+        // Obtener placas de los demás vehículos.
         $stmt = $pdo->prepare(
-            "SELECT placa FROM vehiculos WHERE id <> :id"
+            "SELECT placa
+             FROM vehiculos
+             WHERE id <> :id"
         );
+
         $stmt->execute(['id' => $id]);
         $existentes = $stmt->fetchAll();
 
+        // Validar datos.
         $errores = validar($datos, $existentes);
 
         if ($errores) {
@@ -179,13 +269,32 @@ function actualizarVehiculo(int $id): void
             ], 422);
         }
 
+        // Comprobar que el cliente exista y esté activo.
+        $cliente = obtenerCliente(
+            $pdo,
+            (int) $datos['cliente_id']
+        );
+
+        if (!$cliente) {
+            responder([
+                'error' => 'Datos inválidos.',
+                'errores' => [
+                    'cliente_id' => 'El cliente seleccionado no existe o está inactivo.'
+                ]
+            ], 422);
+        }
+
+        $datos['cliente_id'] = (int) $cliente['id'];
+        $datos['cliente'] = $cliente['nombre'];
         $datos['anio'] = (int) $datos['anio'];
 
+        // Actualizar vehículo.
         $sql = "UPDATE vehiculos
                 SET placa = :placa,
                     estado = :estado,
                     vehiculo = :vehiculo,
                     anio = :anio,
+                    cliente_id = :cliente_id,
                     cliente = :cliente
                 WHERE id = :id";
 
@@ -196,6 +305,7 @@ function actualizarVehiculo(int $id): void
             'estado' => $datos['estado'],
             'vehiculo' => $datos['vehiculo'],
             'anio' => $datos['anio'],
+            'cliente_id' => $datos['cliente_id'],
             'cliente' => $datos['cliente'],
             'id' => $id
         ]);
@@ -206,7 +316,10 @@ function actualizarVehiculo(int $id): void
 
     } catch (PDOException $e) {
 
-        if (isset($e->errorInfo[1]) && (int) $e->errorInfo[1] === 1062) {
+        if (
+            isset($e->errorInfo[1]) &&
+            (int) $e->errorInfo[1] === 1062
+        ) {
             responder([
                 'error' => 'Datos inválidos.',
                 'errores' => [
@@ -215,28 +328,36 @@ function actualizarVehiculo(int $id): void
             ], 422);
         }
 
-        responder(['error' => 'No se pudo actualizar el vehículo.'], 500);
+        responder([
+            'error' => 'No se pudo actualizar el vehículo.'
+        ], 500);
     }
 }
+
+
+/* ---------- DELETE ---------- */
 
 function eliminarVehiculo(int $id): void
 {
     try {
         $pdo = conectar();
 
-        // Comprobar que el vehículo existe y sigue activo.
+        // Comprobar que el vehículo exista y siga activo.
         $stmt = $pdo->prepare(
-            "SELECT id FROM vehiculos
+            "SELECT id
+             FROM vehiculos
              WHERE id = :id AND activo = 1"
         );
 
         $stmt->execute(['id' => $id]);
 
         if (!$stmt->fetch()) {
-            responder(['error' => 'Vehículo no encontrado o ya dado de baja.'], 404);
+            responder([
+                'error' => 'Vehículo no encontrado o ya dado de baja.'
+            ], 404);
         }
 
-        // Baja lógica: no se elimina el registro.
+        // Baja lógica.
         $stmt = $pdo->prepare(
             "UPDATE vehiculos
              SET activo = 0
@@ -251,11 +372,14 @@ function eliminarVehiculo(int $id): void
         ]);
 
     } catch (PDOException $e) {
-        responder(['error' => 'No se pudo dar de baja el vehículo.'], 500);
+        responder([
+            'error' => 'No se pudo dar de baja el vehículo.'
+        ], 500);
     }
 }
 
-/* ---------- Rutas ---------- */
+
+/* ---------- RUTAS ---------- */
 
 $metodo = $_SERVER['REQUEST_METHOD'];
 
@@ -263,14 +387,19 @@ if ($metodo === 'GET') {
     try {
         $pdo = conectar();
 
+        // Consultar un vehículo por ID.
         if (isset($_GET['id'])) {
-            $id = filter_var($_GET['id'], FILTER_VALIDATE_INT);
+            $id = filter_var(
+                $_GET['id'],
+                FILTER_VALIDATE_INT
+            );
 
-            if ($id === false) {
-                responder(['error' => 'Vehículo no encontrado'], 404);
+            if ($id === false || $id < 1) {
+                responder(['error' => 'Vehículo no encontrado.'], 404);
             }
 
-            $sql = "SELECT id, placa, estado, vehiculo, anio, cliente
+            $sql = "SELECT id, placa, estado, vehiculo, anio,
+                           cliente_id, cliente
                     FROM vehiculos
                     WHERE id = :id AND activo = 1";
 
@@ -280,13 +409,15 @@ if ($metodo === 'GET') {
             $vehiculo = $stmt->fetch();
 
             if (!$vehiculo) {
-                responder(['error' => 'Vehículo no encontrado'], 404);
+                responder(['error' => 'Vehículo no encontrado.'], 404);
             }
 
             responder($vehiculo);
         }
 
-        $sql = "SELECT id, placa, estado, vehiculo, anio, cliente
+        // Consultar todos los vehículos activos.
+        $sql = "SELECT id, placa, estado, vehiculo, anio,
+                       cliente_id, cliente
                 FROM vehiculos
                 WHERE activo = 1
                 ORDER BY id DESC";
@@ -297,14 +428,23 @@ if ($metodo === 'GET') {
         responder($todos);
 
     } catch (PDOException $e) {
-        responder(['error' => 'Error al consultar los vehículos.'], 500);
+        responder([
+            'error' => 'Error al consultar los vehículos.'
+        ], 500);
     }
 }
 
-if ($metodo === 'POST') crearVehiculo();
+// Crear vehículo.
+if ($metodo === 'POST') {
+    crearVehiculo();
+}
 
+// Actualizar vehículo.
 if ($metodo === 'PUT') {
-    $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+    $id = filter_var(
+        $_GET['id'] ?? null,
+        FILTER_VALIDATE_INT
+    );
 
     if ($id === false || $id === null || $id < 1) {
         responder(['error' => 'ID de vehículo inválido.'], 400);
@@ -313,8 +453,12 @@ if ($metodo === 'PUT') {
     actualizarVehiculo($id);
 }
 
+// Dar de baja vehículo.
 if ($metodo === 'DELETE') {
-    $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+    $id = filter_var(
+        $_GET['id'] ?? null,
+        FILTER_VALIDATE_INT
+    );
 
     if ($id === false || $id === null || $id < 1) {
         responder(['error' => 'ID de vehículo inválido.'], 400);
@@ -323,6 +467,9 @@ if ($metodo === 'DELETE') {
     eliminarVehiculo($id);
 }
 
+// Método HTTP no permitido.
 header('Allow: GET, POST, PUT, DELETE');
-responder(['error' => 'Método no permitido. Usa GET, POST, PUT o DELETE.'], 405);
 
+responder([
+    'error' => 'Método no permitido. Usa GET, POST, PUT o DELETE.'
+], 405);

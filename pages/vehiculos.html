@@ -99,9 +99,13 @@
             </div>
 
             <div class="campo">
-                <label for="cliente">Cliente</label>
-                <input id="cliente" name="cliente" type="text" required minlength="3" maxlength="60" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'\-]+" autocomplete="off" placeholder="Nombre completo" aria-describedby="error-cliente">
-                <span class="error-campo" id="error-cliente" data-error-para="cliente"></span>
+                <label for="cliente_id">Cliente</label>
+                <select id="cliente_id" name="cliente_id" required>
+                    <option value="">Selecciona un cliente</option>
+                </select>
+                <span class="error-campo" id="error-cliente_id"
+                    data-error-para="cliente_id">
+                </span>
             </div>
 
             <div class="acciones">
