@@ -43,7 +43,8 @@ const BADGE = {
     'En taller': 'b-on',
     'Completada': 'b-ok',
     'Entregado': 'b-ok',
-    'Retrasada': 'b-bad'
+    'Retrasada': 'b-bad',
+    'Cancelada': 'b-bad'
 };
 
 const badge = s => el('span', { class: 'badge ' + (BADGE[s] || ''), text: s });
@@ -296,19 +297,122 @@ async function guardarOrden(datos) {
     return cuerpo;
 }
 
+async function solicitarOrden(url, opciones = {}) {
+    const res = await fetch(BASE + url, {
+        ...opciones,
+        headers: {
+            'Content-Type': 'application/json',
+            ...opciones.headers
+        }
+    });
+
+    const cuerpo = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+        throw new ErrorApi(
+            cuerpo.error || `Error del servidor (${res.status}).`,
+            res.status,
+            cuerpo.errores || {}
+        );
+    }
+
+    return cuerpo;
+}
+// Editar una orden existente.
+async function actualizarOrden(id, datos) {
+    return solicitarOrden(`api/ordenes.php?id=${id}&accion=editar`, {
+        method: 'PUT',
+        body: JSON.stringify({
+            cliente_id: Number(datos.cliente_id),
+            vehiculo_id: Number(datos.vehiculo_id),
+            servicio_id: Number(datos.servicio_id),
+            mecanico_id: Number(datos.mecanico_id),
+            estado: datos.estado,
+            fecha: datos.fecha,
+            total: datos.total
+        })
+    });
+}
+
+// Completar una orden y registrar el pago.
+async function completarOrden(id, datos) {
+    return solicitarOrden(`api/ordenes.php?id=${id}&accion=completar`, {
+        method: 'PUT',
+        body: JSON.stringify({
+            monto: datos.monto,
+            metodo: datos.metodo,
+            referencia: datos.referencia || ''
+        })
+    });
+}
+
+// Cancelar una orden.
+async function cancelarOrden(id) {
+    return solicitarOrden(`api/ordenes.php?id=${id}&accion=cancelar`, {
+        method: 'PUT'
+    });
+}
 
 /* Columnas: [encabezado, render(fila) -> texto o nodo, clase] */
 const COLS = {
-    ord: [
-        ['Folio', r => r.folio, 'id'],
-        ['Cliente', r => r.cliente],
-        ['Vehículo', r => r.vehiculo],
-        ['Servicio', r => r.servicio],
-        ['Mecánico', r => r.mecanico],
-        ['Estado', r => badge(r.estado)],
-        ['Fecha', r => r.fecha],
-        ['Total', r => money(r.total), 'r']
-    ],
+    
+ord: [
+    ['Folio', r => r.folio, 'id'],
+    ['Cliente', r => r.cliente],
+    ['Vehículo', r => r.vehiculo],
+    ['Servicio', r => r.servicio],
+    ['Mecánico', r => r.mecanico],
+    ['Estado', r => badge(r.estado)],
+    ['Fecha', r => r.fecha],
+    ['Total', r => money(r.total), 'r'],
+    ['Acciones', r => {
+        const acciones = [];
+
+        // Editar
+        if (!['Completada', 'Cancelada'].includes(r.estado)) {
+            acciones.push(
+                el('button', {
+                    class: 'btn btn-sec',
+                    type: 'button',
+                    onclick: () => document.dispatchEvent(
+                        new CustomEvent('orden:editar', { detail: r })
+                    )
+                }, 'Editar')
+            );
+        }
+
+        // Completar
+        if (['En proceso', 'Retrasada'].includes(r.estado)) {
+            acciones.push(
+                el('button', {
+                    class: 'btn btn-sec',
+                    type: 'button',
+                    onclick: () => document.dispatchEvent(
+                        new CustomEvent('orden:completar', { detail: r })
+                    )
+                }, 'Completar')
+            );
+        }
+
+        // Cancelar
+        if (!['Completada', 'Cancelada'].includes(r.estado)) {
+            acciones.push(
+                el('button', {
+                    class: 'btn btn-sec',
+                    type: 'button',
+                    onclick: () => document.dispatchEvent(
+                        new CustomEvent('orden:cancelar', { detail: r })
+                    )
+                }, 'Cancelar')
+            );
+        }
+
+        return el('div', {
+            class: 'acciones-orden'
+        }, ...acciones);
+    }]
+],
+
 
     veh: [
     ['Placa', r => r.placa, 'id'],

@@ -31,9 +31,9 @@ export function validarOrden(datos) {
         errores.mecanico_id = "Selecciona un mecánico.";
     }
 
-    // Estado
-    if (!["Pendiente", "En proceso"].includes(datos.estado)) {
-        errores.estado = "Selecciona un estado válido.";
+   // Estado
+    if (!["Pendiente", "En proceso", "Completada", "Retrasada", "Cancelada"].includes(datos.estado)) {
+        errores.estado = "Selecciona un estado válido000.";
     }
 
     // Fecha de ingreso

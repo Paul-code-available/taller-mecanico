@@ -7,7 +7,7 @@ import {
     iniciales, formatoTelefono, avisoExito, avisoError, confirmar
 } from './ui.js';
 
-// Globales de app.js (script clásico): $, el
+// Globales de app.js
 
 const lista = $('#lista');
 const modal = $('#modal-mecanico');
@@ -23,7 +23,7 @@ let filtro = 'Todos';
 let busqueda = '';
 let listo = false;
 
-// null = registrando; un id = editando
+// null = registrando, id = editando
 let editandoId = null;
 
 const formulario = crearFormularioModal({
@@ -121,7 +121,7 @@ $('#q').addEventListener('input', e => {
 
 $('#nuevo').addEventListener('click', () => formulario.abrir());
 
-// Delegación: un solo listener para todos los botones de las tarjetas
+// Delegacion: un solo listener para todos los botones de las tarjetas
 lista.addEventListener('click', e => {
     const boton = e.target.closest('[data-accion]');
     if (!boton) return;
@@ -165,7 +165,7 @@ async function darDeBaja(mecanico) {
 form.addEventListener('submit', async e => {
     e.preventDefault();
 
-    // 1. Limpiar errores anteriores  2. Leer datos  3. Validar  4. Marcar campos inválidos
+    // 1: Limpiar errores anteriores,  2: Leer datos,  3; Validar, 4: Marcar campos invalidos
     limpiarErrores(form);
     const datos = Object.fromEntries(new FormData(form));
     marcarInvalidos(form, validarMecanico(datos));
@@ -188,7 +188,7 @@ form.addEventListener('submit', async e => {
         avisoExito(editando ? 'Mecánico actualizado' : 'Mecánico registrado', guardado.nombre);
 
     } catch (err) {
-        // El servidor rechazó los datos (422): se muestran junto a cada campo y no se pierde nada
+        // El servidor rechazo los datos
         if (err.estado === 422) {
             marcarInvalidos(form, err.errores);
             mostrarErroresNativos(form);
