@@ -1,10 +1,6 @@
-/* Comportamiento común de los formularios en <dialog>:
-   detectar cambios, confirmar antes de descartar, Esc y clic en el fondo.
-   (Es la misma lógica de vehiculos.js, escrita una sola vez.) */
-
 import { limpiarError, limpiarErrores } from './ui.js';
 
-// Globales de app.js (script clásico): Swal, swalTema
+// Globales de app.js
 
 export function crearFormularioModal({ modal, form, botonCerrar, tituloDescartar, alReiniciar = () => {} }) {
     let inicial = {};
@@ -24,8 +20,6 @@ export function crearFormularioModal({ modal, form, botonCerrar, tituloDescartar
         marcarInicial();
     }
 
-    /* Un <dialog> abierto con showModal() tapa a SweetAlert2: se cierra sin reiniciar,
-       se muestra el aviso y, si hace falta, se vuelve a abrir con los datos intactos. */
     async function avisarFuera(opciones) {
         conservar = true;
         modal.close();
@@ -58,7 +52,7 @@ export function crearFormularioModal({ modal, form, botonCerrar, tituloDescartar
 
     botonCerrar.addEventListener('click', pedirCierre);
 
-    // Tecla Esc: si hay datos escritos, pide confirmación
+    // tecla Esc si hay datos escritos, pide confirmación
     modal.addEventListener('cancel', e => {
         if (hayCambios()) {
             e.preventDefault();
@@ -70,14 +64,14 @@ export function crearFormularioModal({ modal, form, botonCerrar, tituloDescartar
         if (!conservar) reiniciar();
     });
 
-    // Clic en el fondo (sin cerrar si se arrastró desde un campo)
+    // clic en el fondo (sin cerrar si se arrastro desde un campo)
     let inicioClic = null;
     modal.addEventListener('mousedown', e => { inicioClic = e.target; });
     modal.addEventListener('click', e => {
         if (e.target === modal && inicioClic === modal) pedirCierre();
     });
 
-    // Al corregir un campo se limpia su error
+    // al corregir un campo se limpia su error
     form.addEventListener('input', e => {
         if (e.target.name) limpiarError(form, e.target.name);
     });

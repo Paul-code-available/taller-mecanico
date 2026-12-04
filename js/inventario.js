@@ -12,7 +12,7 @@ import {
     formatoFecha, avisoExito, avisoError, confirmar
 } from './ui.js';
 
-// Globales de app.js (script clasico): $, el, money, table
+// Globales de app.js
 
 const kpis = $('#kpis');
 const hostRefacciones = $('#tbl');
@@ -37,7 +37,7 @@ let busqueda = '';
 const boton = (accion, id, texto) =>
     el('button', { class: 'btn btn-sec btn-sm', type: 'button', 'data-accion': accion, 'data-id': id, text: texto });
 
-/* Columnas: [encabezado, render(fila) -> texto o nodo, clase] */
+/* Columnas */
 const COLUMNAS_REFACCIONES = [
     ['Código', r => r.codigo, 'id'],
     ['Refacción', r => el('strong', { text: r.nombre })],
@@ -150,7 +150,7 @@ $('#q').addEventListener('input', e => {
 });
 
 
-/* ---------- Formulario refacción ---------- */
+/* ---------- Formulario refaccion ---------- */
 
 const modalRef = $('#modal-refaccion');
 const formRef = $('#form-refaccion');
@@ -159,7 +159,7 @@ const submitRef = formRef.querySelector('[type="submit"]');
 
 const CAMPOS_REF = ['codigo', 'nombre', 'categoria', 'proveedor', 'unidad', 'stock', 'stock_minimo', 'precio_compra', 'precio_venta'];
 
-let editandoRefId = null;   // null = registrando; un id = editando
+let editandoRefId = null;   // null = registrando, un id = editando
 
 const formularioRef = crearFormularioModal({
     modal: modalRef,
@@ -268,7 +268,7 @@ formRef.addEventListener('submit', async e => {
 });
 
 
-/* ---------- Formulario movimiento ---------- */
+/* ---------- formulario movimiento ---------- */
 
 const modalMov = $('#modal-movimiento');
 const formMov = $('#form-movimiento');

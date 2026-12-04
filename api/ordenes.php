@@ -1,6 +1,6 @@
 
 <?php
-// API de órdenes de servicio: GET (lista / uno) y POST (crear).
+// API deordenes de servicio
 require __DIR__ . '/utils.php';
 
 /* ---------- Consultas ---------- */
@@ -38,9 +38,9 @@ function listarOrdenes(PDO $pdo): array
     return array_map('formatearOrden', $stmt->fetchAll(PDO::FETCH_ASSOC));
 }
 
-/* ---------- Validación ---------- */
+/* ---------- Validacion ---------- */
 
-function validarOrden(array $d): array
+function validarOrden(array $d, array $estados = ['Pendiente', 'En proceso']): array
 {
     $errores = [];
 
@@ -97,10 +97,10 @@ function crearOrden(PDO $pdo): void
         responderDatosInvalidos($errores);
     }
 
-    // El vehículo debe pertenecer al cliente seleccionado.
+    // El vehiculo debe pertenecer al cliente seleccionado.
     $stmt = $pdo->prepare(
         'SELECT id FROM vehiculos
-         WHERE id = :vehiculo_id AND cliente_id = :cliente_id'
+        WHERE id = :vehiculo_id AND cliente_id = :cliente_id'
     );
     $stmt->execute([
         'vehiculo_id' => $d['vehiculo_id'],
@@ -113,7 +113,7 @@ function crearOrden(PDO $pdo): void
         ]);
     }
 
-    // El servicio debe existir y estar activo.
+    // El servicio debe existir y estar activo
     $stmt = $pdo->prepare(
         'SELECT id FROM servicios WHERE id = :id AND activo = 1'
     );
@@ -125,10 +125,10 @@ function crearOrden(PDO $pdo): void
         ]);
     }
 
-    // El mecánico debe estar activo y disponible.
+    // El mecanico debe estar activo y disponible.
     $stmt = $pdo->prepare(
         "SELECT id FROM mecanicos
-         WHERE id = :id AND activo = 1 AND estado = 'Disponible'"
+        WHERE id = :id AND activo = 1 AND estado = 'Disponible'"
     );
     $stmt->execute(['id' => $d['mecanico_id']]);
 
@@ -141,16 +141,14 @@ function crearOrden(PDO $pdo): void
     try {
         $pdo->beginTransaction();
 
-        // Folio temporal único para poder insertar y obtener el ID.
+        // Folio temporal unico para poder insertar y obtener el ID.
         $folioTemporal = 'TMP-' . bin2hex(random_bytes(3));
 
         $stmt = $pdo->prepare(
             'INSERT INTO ordenes_servicio
-                (folio, cliente_id, vehiculo_id, servicio_id,
-                 mecanico_id, estado, fecha, total)
-             VALUES
-                (:folio, :cliente_id, :vehiculo_id, :servicio_id,
-                 :mecanico_id, :estado, :fecha, :total)'
+                (folio, cliente_id, vehiculo_id, servicio_id,mecanico_id, estado, fecha, total)
+            VALUES
+                (:folio, :cliente_id, :vehiculo_id, :servicio_id, :mecanico_id, :estado, :fecha, :total)'
         );
 
         $stmt->execute([
@@ -166,7 +164,7 @@ function crearOrden(PDO $pdo): void
 
         $id = (int) $pdo->lastInsertId();
 
-        // El folio definitivo se genera a partir del ID autoincremental.
+        // El folio definitivo se genera a partir del id autoincremental
         if ($id > 999999) {
             $pdo->rollBack();
             responder(['error' => 'Se alcanzó el límite de folios disponibles.'], 409);
@@ -194,6 +192,8 @@ function crearOrden(PDO $pdo): void
         throw $e;
     }
 }
+
+
 
 /* ---------- Rutas ---------- */
 

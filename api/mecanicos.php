@@ -1,11 +1,10 @@
 <?php
-// API de mecánicos: GET (lista / uno), POST, PUT y DELETE (baja lógica).
+// API de mecanicos
 require __DIR__ . '/utils.php';
 
 const CAMPOS_MECANICO  = ['nombre', 'especialidad', 'telefono', 'email', 'estado'];
 const ESTADOS_MECANICO = ['Disponible', 'Ocupado', 'Fuera de servicio'];
-const COLUMNAS_MECANICO = 'id, nombre, especialidad, telefono, email, estado,
-                           ordenes_activas, ordenes_completadas, ordenes_semana';
+const COLUMNAS_MECANICO = 'id, nombre, especialidad, telefono, email, estado,ordenes_activas, ordenes_completadas, ordenes_semana';
 
 
 /* ---------- Validación ---------- */
@@ -103,7 +102,7 @@ function crear(PDO $pdo): void
     try {
         $stmt = $pdo->prepare(
             'INSERT INTO mecanicos (nombre, especialidad, telefono, email, estado)
-             VALUES (:nombre, :especialidad, :telefono, :email, :estado)'
+            VALUES (:nombre, :especialidad, :telefono, :email, :estado)'
         );
         $stmt->execute($d);
     } catch (PDOException $e) {
@@ -126,9 +125,9 @@ function actualizar(PDO $pdo, int $id): void
     try {
         $stmt = $pdo->prepare(
             'UPDATE mecanicos
-             SET nombre = :nombre, especialidad = :especialidad, telefono = :telefono,
-                 email = :email, estado = :estado
-             WHERE id = :id'
+            SET nombre = :nombre, especialidad = :especialidad, telefono = :telefono,
+                email = :email, estado = :estado
+            WHERE id = :id'
         );
         $stmt->execute($d + ['id' => $id]);
     } catch (PDOException $e) {
@@ -149,15 +148,15 @@ function eliminar(PDO $pdo, int $id): void
         responder(['error' => 'No se puede dar de baja: tiene órdenes activas.'], 409);
     }
 
-    // Baja lógica: el registro se conserva, solo deja de estar activo.
+    // Baja logica: el registro se conserva, solo deja de estar activo.
     $pdo->prepare('UPDATE mecanicos SET activo = 0 WHERE id = :id')->execute(['id' => $id]);
 
-    http_response_code(204);   // sin cuerpo
+    http_response_code(204);
     exit;
 }
 
 
-/* ---------- Rutas (responder() termina el script, no hay "fall through") ---------- */
+/* ---------- Rutas (responder() termina el script) ---------- */
 
 try {
     $pdo = conectar();

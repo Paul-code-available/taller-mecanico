@@ -111,9 +111,12 @@
 
             <div class="campo">
                 <label for="estado">Estado</label>
-                <select id="estado" name="estado" required aria-describedby="error-estado">
-                    <option value="Pendiente" selected>Pendiente</option>
+                <select name="estado" id="estado" required>
+                    <option value="Pendiente">Pendiente</option>
                     <option value="En proceso">En proceso</option>
+                    <option value="Completada">Completada</option>
+                    <option value="Retrasada">Retrasada</option>
+                    <option value="Cancelada">Cancelada</option>
                 </select>
                 <span class="error-campo" id="error-estado" data-error-para="estado"></span>
             </div>
@@ -144,16 +147,19 @@
 
     </dialog>
 
-    <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- Aplicación -->
     <script src="../app.js"></script>
 
     <script>
         const tabla = list($('#tbl'), COLS.ord, cargarOrdenes, 'estado', $('#chips'));
 
-        // main.js avisa cuando se guarda una orden nueva
         document.addEventListener('ordenes:cambio', tabla.recargar);
     </script>
 
+    <!-- Módulo principal -->
     <script type="module" src="../js/main.js"></script>
 
 </body>

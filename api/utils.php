@@ -1,6 +1,5 @@
 <?php
 // Utilidades compartidas por mecanicos.php, refacciones.php y movimientos.php.
-// (helpers.php de la API de vehículos no se toca: aquí solo se reutiliza responder()).
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/db.php';
 
@@ -13,7 +12,7 @@ class ErrorNegocio extends Exception
     }
 }
 
-/** Lee el cuerpo JSON de la petición (POST/PUT). Si no es un objeto JSON, responde 400. */
+/** Lee el cuerpo JSON de la petición*/
 function leerJson(): array
 {
     $entrada = json_decode(file_get_contents('php://input'), true);
@@ -25,13 +24,13 @@ function leerJson(): array
     return $entrada;
 }
 
-/** Longitud en caracteres (no en bytes): "Café" mide 4, no 5. */
+/** Longitud en caracteres */
 function longitud(string $texto): int
 {
     return (int) preg_match_all('/./us', $texto);
 }
 
-/** Id de ?id=... Todo lo que llega por la URL es texto: se valida y se convierte a entero. */
+/** Id de ?id= Todo lo que llega por la URL es texto: se valida y se convierte a entero. */
 function idDeLaUrl(): int
 {
     $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
@@ -48,7 +47,7 @@ function esEntero($valor): bool
     return is_int($valor) || (is_string($valor) && ctype_digit($valor));
 }
 
-/** Devuelve el número (máx. 2 decimales) o null si el valor no es un importe válido. */
+/** Devuelve el numero o null si el valor no es un importe valido. */
 function aImporte($valor): ?float
 {
     if (is_string($valor) && preg_match('/^\d+(\.\d{1,2})?$/', $valor)) return (float) $valor;
@@ -73,13 +72,13 @@ function metodoNoPermitido(array $permitidos): void
     responder(['error' => 'Método no permitido. Usa ' . implode(', ', $permitidos) . '.'], 405);
 }
 
-/** MySQL 1062 = valor repetido en un índice UNIQUE. */
+/** valor repetido en un indice UNIQUE. */
 function esDuplicado(PDOException $e): bool
 {
     return (int) ($e->errorInfo[1] ?? 0) === 1062;
 }
 
-/** El detalle técnico va al log del servidor; el cliente solo ve un mensaje genérico. */
+/** El detalle tecnico va al log del servidor, el cliente solo ve un mensaje genérico. */
 function registrarError(Throwable $e): void
 {
     error_log($e->getMessage());

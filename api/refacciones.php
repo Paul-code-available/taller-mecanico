@@ -1,6 +1,5 @@
 <?php
-// API de refacciones (inventario): GET (lista / uno), POST, PUT y DELETE (baja lógica).
-// El stock NO se edita aquí: solo cambia con movimientos (api/movimientos.php).
+// API de refacciones (inventario)
 require __DIR__ . '/utils.php';
 
 const CATEGORIAS = ['Lubricantes', 'Filtros', 'Frenos', 'Encendido', 'Motor', 'Suspensión', 'Eléctrico', 'Diagnóstico'];
@@ -12,16 +11,16 @@ const CAMPOS_REFACCION = [
 const STOCK_MAXIMO  = 999999;
 const PRECIO_MAXIMO = 999999.99;
 
-// El estado se calcula en SQL: nunca se guarda, así no puede quedar desactualizado.
+// El estado se calcula en sql y nunca se guarda, así no puede quedar desactualizado.
 const SELECT_REFACCION = "SELECT id, codigo, nombre, categoria, proveedor, unidad, stock, stock_minimo,
-                                 precio_compra, precio_venta,
-                                 CASE WHEN stock = 0 THEN 'Agotado'
-                                      WHEN stock <= stock_minimo THEN 'Stock bajo'
-                                      ELSE 'Disponible' END AS estado
-                          FROM refacciones";
+                                precio_compra, precio_venta,
+                                CASE WHEN stock = 0 THEN 'Agotado'
+                                WHEN stock <= stock_minimo THEN 'Stock bajo'
+                                ELSE 'Disponible' END AS estado
+                                FROM refacciones";
 
 
-/* ---------- Validación ---------- */
+/* ---------- validacion ---------- */
 
 function normalizar(array $entrada): array
 {
@@ -36,7 +35,7 @@ function normalizar(array $entrada): array
     return $d;
 }
 
-/** $creando: el stock inicial solo se pide al crear; al editar se ignora. */
+/** el stock inicial solo se pide al crear, al editar se ignora. */
 function validar(array $d, bool $creando): array
 {
     $e = [];
@@ -100,12 +99,12 @@ function validar(array $d, bool $creando): array
 }
 
 
-/* ---------- Consultas ---------- */
+/* ---------- consultas ---------- */
 
 function formatear(array $f): array
 {
     foreach (['id', 'stock', 'stock_minimo'] as $k) $f[$k] = (int) $f[$k];
-    foreach (['precio_compra', 'precio_venta'] as $k) $f[$k] = (float) $f[$k];   // DECIMAL llega como texto
+    foreach (['precio_compra', 'precio_venta'] as $k) $f[$k] = (float) $f[$k];   
     return $f;
 }
 
@@ -130,7 +129,7 @@ function errorCodigoRepetido(): void
 }
 
 
-/* ---------- Operaciones ---------- */
+/* ---------- operaciones ---------- */
 
 function crear(PDO $pdo): void
 {
@@ -140,12 +139,12 @@ function crear(PDO $pdo): void
 
     $stock = (int) $d['stock'];
 
-    // Refacción + movimiento "Stock inicial": o se guardan las dos cosas, o ninguna.
+    // refacción + movimiento = Stock inicial, o se guardan las dos cosas o ninguna
     $pdo->beginTransaction();
     try {
         $stmt = $pdo->prepare(
             'INSERT INTO refacciones (codigo, nombre, categoria, proveedor, unidad, stock, stock_minimo, precio_compra, precio_venta)
-             VALUES (:codigo, :nombre, :categoria, :proveedor, :unidad, :stock, :stock_minimo, :precio_compra, :precio_venta)'
+            VALUES (:codigo, :nombre, :categoria, :proveedor, :unidad, :stock, :stock_minimo, :precio_compra, :precio_venta)'
         );
         $stmt->execute([
             'codigo'        => $d['codigo'],
@@ -163,7 +162,7 @@ function crear(PDO $pdo): void
         if ($stock > 0) {
             $mov = $pdo->prepare(
                 "INSERT INTO movimientos_inventario (refaccion_id, tipo, cantidad, stock_anterior, stock_resultante, motivo)
-                 VALUES (:id, 'Entrada', :cantidad, 0, :resultante, 'Stock inicial')"
+                VALUES (:id, 'Entrada', :cantidad, 0, :resultante, 'Stock inicial')"
             );
             $mov->execute(['id' => $id, 'cantidad' => $stock, 'resultante' => $stock]);
         }
@@ -190,10 +189,10 @@ function actualizar(PDO $pdo, int $id): void
     try {
         $stmt = $pdo->prepare(
             'UPDATE refacciones
-             SET codigo = :codigo, nombre = :nombre, categoria = :categoria, proveedor = :proveedor,
-                 unidad = :unidad, stock_minimo = :stock_minimo,
-                 precio_compra = :precio_compra, precio_venta = :precio_venta
-             WHERE id = :id'
+            SET codigo = :codigo, nombre = :nombre, categoria = :categoria, proveedor = :proveedor,
+            unidad = :unidad, stock_minimo = :stock_minimo,
+            precio_compra = :precio_compra, precio_venta = :precio_venta
+            WHERE id = :id'
         );
         $stmt->execute([
             'codigo'        => $d['codigo'],
@@ -224,7 +223,7 @@ function eliminar(PDO $pdo, int $id): void
         responder(['error' => 'Aún hay existencia: registra una salida o un ajuste a 0 antes de dar de baja.'], 409);
     }
 
-    // Baja lógica: el historial de movimientos sigue apuntando a esta refacción.
+    // Baja logica, el historial de movimientos sigue apuntando a esta refacción.
     $pdo->prepare('UPDATE refacciones SET activo = 0 WHERE id = :id')->execute(['id' => $id]);
 
     http_response_code(204);
@@ -232,7 +231,7 @@ function eliminar(PDO $pdo, int $id): void
 }
 
 
-/* ---------- Rutas ---------- */
+/* ---------- rutas ---------- */
 
 try {
     $pdo = conectar();

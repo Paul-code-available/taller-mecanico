@@ -1,15 +1,14 @@
 <?php
-// API de movimientos de inventario: GET (historial) y POST (registrar).
-// El historial es inmutable: no hay PUT ni DELETE.
+// API de movimientos de inventario
 require __DIR__ . '/utils.php';
 
 const TIPOS_MOVIMIENTO = ['Entrada', 'Salida', 'Ajuste'];
 const STOCK_MAXIMO = 999999;
 
 const SELECT_MOVIMIENTO = 'SELECT m.id, m.refaccion_id, r.codigo, r.nombre AS refaccion, m.tipo, m.cantidad,
-                                  m.stock_anterior, m.stock_resultante, m.motivo, m.creado
-                           FROM movimientos_inventario m
-                           JOIN refacciones r ON r.id = m.refaccion_id';
+                            m.stock_anterior, m.stock_resultante, m.motivo, m.creado
+                            FROM movimientos_inventario m
+                            JOIN refacciones r ON r.id = m.refaccion_id';
 
 
 function formatear(array $f): array
@@ -89,10 +88,10 @@ function registrar(PDO $pdo): void
     $refaccionId = (int) $d['refaccion_id'];
     $cantidad    = (int) $d['cantidad'];
 
-    // Actualizar el stock y guardar el movimiento es "todo o nada".
+    // Actualizar el stock y guardar el movimiento, todo o nada
     $pdo->beginTransaction();
     try {
-        // FOR UPDATE bloquea la fila: dos salidas simultáneas no pueden dejar el stock en negativo.
+        // FOR UPDATE bloquea la fila, dos salidas simultaneas no pueden dejar el stock en negativo.
         $stmt = $pdo->prepare('SELECT stock FROM refacciones WHERE id = :id AND activo = 1 FOR UPDATE');
         $stmt->execute(['id' => $refaccionId]);
         $fila = $stmt->fetch();
@@ -119,7 +118,7 @@ function registrar(PDO $pdo): void
 
         $ins = $pdo->prepare(
             'INSERT INTO movimientos_inventario (refaccion_id, tipo, cantidad, stock_anterior, stock_resultante, motivo)
-             VALUES (:refaccion_id, :tipo, :cantidad, :anterior, :resultante, :motivo)'
+            VALUES (:refaccion_id, :tipo, :cantidad, :anterior, :resultante, :motivo)'
         );
         $ins->execute([
             'refaccion_id' => $refaccionId,
@@ -147,7 +146,7 @@ function registrar(PDO $pdo): void
 }
 
 
-/* ---------- Rutas ---------- */
+/* ---------- rutas ---------- */
 
 try {
     $pdo = conectar();
