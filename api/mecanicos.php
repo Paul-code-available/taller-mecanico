@@ -1,6 +1,8 @@
 <?php
 // API de mecanicos
 require __DIR__ . '/utils.php';
+require_once __DIR__ . '/auth.php';
+exigirAutenticacion();
 
 const CAMPOS_MECANICO  = ['nombre', 'especialidad', 'telefono', 'email', 'estado'];
 const ESTADOS_MECANICO = ['Disponible', 'Ocupado', 'Fuera de servicio'];

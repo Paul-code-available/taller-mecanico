@@ -31,6 +31,8 @@
     <link rel="stylesheet" href="../css/styles.css">
 </head>
 
+<script src="../js/auth.js"></script>
+
 <!-- data-* permiten guardar informacion adicional en los elementos HTML para que js los consulte. data-page indica que la pagina pertenece al apartado de inventario -->
 <body data-page="inventario">
 
@@ -157,6 +159,7 @@
                     <label for="stock">Stock inicial</label>
                     <input id="stock" name="stock" type="number" required min="0" max="999999" step="1" inputmode="numeric" placeholder="0" aria-describedby="error-stock ayuda-stock">
                     <span class="error-campo" id="error-stock" data-error-para="stock"></span>
+                    <span class="ayuda" id="ayuda-stock"></span>
                 </div>
                 <div class="campo">
                     <label for="stock_minimo">Stock mínimo</label>
@@ -169,13 +172,11 @@
                     <span class="error-campo" id="error-precio_compra" data-error-para="precio_compra"></span>
                 </div>
             </div>
-
             <div class="campo">
-                <label for="precio_venta">Precio de venta</label>
-                <input id="precio_venta" name="precio_venta" type="number" required min="0.01" step="0.01" inputmode="decimal" placeholder="280.00" aria-describedby="error-precio_venta">
-                <span class="error-campo" id="error-precio_venta" data-error-para="precio_venta"></span>
-                <span class="ayuda" id="ayuda-stock"></span>
-            </div>
+                    <label for="precio_venta">Precio de venta</label>
+                    <input id="precio_venta" name="precio_venta" type="number" required min="0.01" step="0.01" inputmode="decimal" placeholder="280.00" aria-describedby="error-precio_venta">
+                    <span class="error-campo" id="error-precio_venta" data-error-para="precio_venta"></span>
+                </div>
 
             <div class="acciones">
                 <button type="button" class="btn btn-sec" id="cerrar-refaccion">Cancelar</button>
@@ -239,6 +240,5 @@
     <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
     <script src="../app.js"></script>
     <script type="module" src="../js/inventario.js"></script>
-
 </body>
 </html>

@@ -2,6 +2,8 @@
 <?php
 // API de servicios: GET (lista de servicios activos).
 require __DIR__ . '/utils.php';
+require_once __DIR__ . '/auth.php';
+exigirAutenticacion();
 
 try {
     $pdo = conectar();
