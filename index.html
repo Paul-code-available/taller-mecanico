@@ -37,6 +37,7 @@
     </script>
 
     <link rel="stylesheet" href="css/styles.css">
+    
 </head>
 
 <body data-page="inicio">
@@ -126,6 +127,7 @@
         list($('#tbl'), COLS.ord.filter(c => ['Folio', 'Cliente', 'Estado', 'Total'].includes(c[0])),
             () => cargarOrdenes().then(o => o.slice(0, 5)), 'estado', null);
     </script>
+    <script src="js/auth.js"></script>
 
 </body>
 </html>

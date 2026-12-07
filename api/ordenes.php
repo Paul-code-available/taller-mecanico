@@ -2,6 +2,8 @@
 <?php
 // API deordenes de servicio
 require __DIR__ . '/utils.php';
+require_once __DIR__ . '/auth.php';
+exigirAutenticacion();
 
 /* ---------- Consultas ---------- */
 

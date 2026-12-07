@@ -53,6 +53,25 @@ const page = document.body.dataset.page;
 const inPages = location.pathname.includes('/pages/');
 const BASE = inPages ? '../' : '';
 
+async function obtenerSesion() {
+    try {
+        const respuesta = await fetch(BASE + 'api/sesion.php');
+        const datos = await respuesta.json();
+
+        if (!respuesta.ok || !datos.autenticado) {
+            window.location.href = BASE + 'pages/login.html';
+            return null;
+        }
+
+        return datos.usuario;
+
+    } catch (error) {
+        console.error('Error al comprobar la sesión:', error);
+        window.location.href = BASE + 'pages/login.html';
+        return null;
+    }
+}
+
 /* ===== Datos: fetch (JSON) + localStorage ===== */
 async function cargarJSON(ruta) {
     const res = await fetch(BASE + ruta);
@@ -464,7 +483,13 @@ const ICON = {
 
     mecanicos: [['path', { d: 'M14 6a4 4 0 0 0 5 5l-9 9a2 2 0 0 1-3-3l9-9' }]],
 
-    inventario: [['path', { d: 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8' }]]
+    inventario: [['path', { d: 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8' }]],
+
+    usuarios: [
+        ['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }],
+        ['circle', { cx: 9, cy: 7, r: 4 }],
+        ['path', { d: 'M20 8v6M23 11h-6' }]
+    ]
 };
 
 const NAV = [
@@ -472,52 +497,111 @@ const NAV = [
     ['ordenes', 'Órdenes'],
     ['vehiculos', 'Vehículos'],
     ['mecanicos', 'Mecánicos'],
-    ['inventario', 'Inventario']
+    ['inventario', 'Inventario'],
+    ['usuarios', 'Usuarios']
 ];
 
 const HREF_INICIO = inPages ? '../index.html' : 'index.html';
 
-$('#sidebar').replaceChildren(
-    el('a', { class: 'logo', href: HREF_INICIO, 'aria-label': 'Inicio' },
-        el('b', { text: 'TM' }),
-        el('span', { class: 'lbl', text: 'Taller Mecánico' })
-    ),
+async function inicializarInterfaz() {
 
-    el('nav', { class: 'nav', 'aria-label': 'Principal' },
-        NAV.map(([k, t]) => {
-            const live = ['inicio', 'ordenes', 'vehiculos', 'mecanicos', 'inventario'].includes(k);
-            const href = k === 'inicio' ? HREF_INICIO : (inPages ? '' : 'pages/') + k + '.html';
+    const usuarioActual = await obtenerSesion();
 
-            return el('a', {
-                href: live ? href : '#',
-                title: t,
-                class: page === k ? 'active' : null,
-                'aria-current': page === k ? 'page' : null,
-                'data-soon': !live
-            },
-                icono(ICON[k] || []),
-                el('span', { class: 'lbl', text: t })
-            );
-        })
-    )
-);
+    if (!usuarioActual) return;
 
-$('#topbar').replaceChildren(
-    el('div', { class: 'search' },
-        el('input', {
-            id: 'q',
-            type: 'search',
-            placeholder: 'Buscar orden, vehículo, mecánico, pieza, etc...',
-            'aria-label': 'Búsqueda global'
-        })
-    ),
+    // Usuarios solamente está disponible para administradores.
+    const opcionesMenu = NAV.filter(([k]) => {
+        if (k === 'usuarios') {
+            return usuarioActual.rol === 'Administrador';
+        }
 
-    el('div', { class: 'user' },
-        el('button', { class: 'theme-btn', id: 'theme', type: 'button' }),
-        el('div', { class: 'lbl' }, 'Administrador', el('small', { text: 'Taller Central' })),
-        el('span', { class: 'av', text: 'AD' })
-    )
-);
+        return true;
+    });
+
+    // Construir la sidebar.
+    $('#sidebar').replaceChildren(
+        el('a', {
+            class: 'logo',
+            href: HREF_INICIO,
+            'aria-label': 'Inicio'
+        },
+            el('b', { text: 'TM' }),
+            el('span', { class: 'lbl', text: 'Taller Mecánico' })
+        ),
+
+        el('nav', {
+            class: 'nav',
+            'aria-label': 'Principal'
+        },
+            opcionesMenu.map(([k, t]) => {
+
+                const href = k === 'inicio'
+                    ? HREF_INICIO
+                    : (inPages ? '' : 'pages/') + k + '.html';
+
+                return el('a', {
+                    href: href,
+                    title: t,
+                    class: page === k ? 'active' : null,
+                    'aria-current': page === k ? 'page' : null
+                },
+                    icono(ICON[k] || []),
+                    el('span', { class: 'lbl', text: t })
+                );
+            })
+        )
+    );
+
+    // Construir el topbar.
+    $('#topbar').replaceChildren(
+        el('div', { class: 'search' },
+            el('input', {
+                id: 'q',
+                type: 'search',
+                placeholder: 'Buscar orden, vehículo, mecánico, pieza, etc...',
+                'aria-label': 'Búsqueda global'
+            })
+        ),
+
+        el('div', { class: 'user' },
+
+            el('button', {
+                class: 'theme-btn',
+                id: 'theme',
+                type: 'button'
+            }),
+
+            el('div', { class: 'lbl' },
+                usuarioActual.nombre,
+                el('small', { text: usuarioActual.rol })
+            ),
+
+            el('span', {
+                class: 'av',
+                text: usuarioActual.nombre
+                    .split(' ')
+                    .map(p => p[0])
+                    .slice(0, 2)
+                    .join('')
+                    .toUpperCase()
+            }),
+
+            el('button', {
+                class: 'btn btn-sec',
+                type: 'button',
+                onclick: cerrarSesion
+            }, 'Cerrar sesión')
+        )
+    );
+
+    // AHORA sí existe el botón del tema.
+    aplicarTema(root.dataset.theme || 'dark');
+
+    $('#theme').onclick = () => elegirTema(
+        root.dataset.theme === 'dark' ? 'light' : 'dark'
+    );
+}
+
 
 const root = document.documentElement;
 
@@ -529,6 +613,10 @@ function aplicarTema(t) {
     root.dataset.theme = t;
 
     const b = $('#theme');
+
+    // Si el botón todavía no existe, no intentamos modificarlo.
+    if (!b) return;
+
     const l = t === 'dark'
         ? 'Cambiar a modo claro'
         : 'Cambiar a modo oscuro';
@@ -553,13 +641,6 @@ const hayTemaGuardado = () => {
         return false;
     }
 };
-
-// Tema inicial (ya lo definió el script del <head>); aquí solo se sincroniza el botón
-aplicarTema(root.dataset.theme || 'dark');
-
-$('#theme').onclick = () => elegirTema(
-    root.dataset.theme === 'dark' ? 'light' : 'dark'
-);
 
 // Si el usuario no ha elegido, se sigue el cambio del sistema operativo
 prefiereClaro.addEventListener('change', e => {
@@ -717,13 +798,47 @@ function list(host, cols, fuente, key, chipsEl) {
         draw();
     }
 
-    $('#q').addEventListener('input', e => {
-        q = e.target.value.toLowerCase().trim();
+    // Esperar a que se construya el topbar y exista el buscador.
+async function iniciarLista() {
 
-        if (listo) draw();
-    });
+    await interfazLista;
+
+    const buscador = $('#q');
+
+    if (buscador) {
+        buscador.addEventListener('input', e => {
+            q = e.target.value.toLowerCase().trim();
+
+            if (listo) draw();
+        });
+    }
 
     cargar();
-
-    return { recargar: cargar };
 }
+
+iniciarLista();
+
+return { recargar: cargar };
+}
+
+async function cerrarSesion() {
+    try {
+        const respuesta = await fetch("/api/logout.php", {
+            method: "POST"
+        });
+
+        if (!respuesta.ok) {
+            throw new Error("No se pudo cerrar la sesión.");
+        }
+
+        window.location.href = "/pages/login.html";
+
+    } catch (error) {
+        console.error("Error al cerrar sesión:", error);
+        alert("No se pudo cerrar la sesión. Intenta nuevamente.");
+    }
+}
+
+// Inicializar la interfaz después de declarar todas las funciones.
+const interfazLista = inicializarInterfaz();
+

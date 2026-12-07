@@ -554,6 +554,8 @@ body,
     color: #ef4444;
     font-size: 12px;
     margin-top: 5px;
+    min-height:14px;
+    line-height:14px
 }
 
 .invalido {
@@ -636,13 +638,19 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
     gap: 16px;
-    align-items: start;
+    align-items: stretch;            /* antes: start */
 }
+
 
 .mec-grid > .state,
 .mec-grid > .skl { grid-column: 1 / -1; }
 
-.mec-card { display: grid; gap: 16px; }
+.mec-card {
+    display: grid;
+    grid-row: span 4;                /* top, stats, contacto, acciones */
+    grid-template-rows: subgrid;     /* las filas se comparten entre tarjetas */
+    gap: 16px;
+}
 
 .mec-top { display: flex; align-items: center; gap: 12px; }
 .mec-info { flex: 1; min-width: 0; }
@@ -670,7 +678,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .mec-contacto a { text-decoration: none; overflow-wrap: anywhere; }
 .mec-contacto a:hover { color: var(--accent-text); text-decoration: underline; }
 
-.mec-acciones { display: flex; gap: 8px; }
+.mec-acciones {
+    display: flex;
+    gap: 8px;
+    align-self: end;                 /* botones siempre abajo */
+}
 
 /* inventario*/
 .kpi .nota-kpi { display: block; margin-top: 4px; font-size: 12px; }
@@ -713,4 +725,275 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     .fila-3 { grid-template-columns: 1fr; }
     .tabs { width: 100%; }
     .tab { flex: 1; }
+}
+
+/* ===== LOGIN ===== */
+
+.container-grid {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--bg);
+}
+
+/* Panel izquierdo */
+.container-left {
+    background: var(--card);
+    border-right: 1px solid var(--line);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px;
+}
+
+/* Decoración del panel izquierdo */
+.container-left::before {
+    content: "TM";
+    display: grid;
+    place-items: center;
+    width: 110px;
+    height: 110px;
+    border-radius: 22px;
+    background: var(--cyan);
+    color: var(--on-accent);
+    font: 700 38px var(--mono);
+    box-shadow: 0 0 35px rgba(0, 241, 255, .12);
+}
+
+/* Panel derecho */
+.container-right {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 40px;
+}
+
+/* Título */
+.container-right h1 {
+    width: 100%;
+    max-width: 400px;
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+/* Formulario */
+.login {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+/* Etiquetas */
+.login label {
+    color: var(--soft);
+    font-weight: 500;
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+/* Campos */
+.login input {
+    width: 100%;
+    padding: 11px 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--text);
+    font: inherit;
+    transition: .15s;
+}
+
+.login input:hover {
+    border-color: #5a5a5a;
+}
+
+.login input:focus {
+    outline: none;
+    border-color: var(--cyan);
+}
+
+/* Botón */
+.login button {
+    width: 100%;
+    margin-top: 16px;
+}
+
+/* Mensajes de error */
+#mensaje {
+    min-height: 20px;
+    color: #ef4444;
+    font-size: 13px;
+    text-align: center;
+}
+
+/* Adaptación a móviles */
+@media (max-width: 700px) {
+    .container-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .container-left {
+        display: none;
+    }
+
+    .container-right {
+        padding: 24px;
+    }
+}
+
+/* =========================================
+   PÁGINA DE USUARIOS
+========================================= */
+
+body[data-page="usuarios"] .usuarios-card {
+    width: 100%;
+    max-width: 850px;
+    margin: 20px auto;
+    padding: 28px;
+}
+
+/* Encabezado del formulario */
+
+.usuarios-titulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+}
+
+.usuarios-titulo h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+}
+
+.usuarios-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    color: var(--cyan);
+    font-size: 25px;
+}
+
+/* Formulario */
+
+.usuarios-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+}
+
+.usuarios-form .campo {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: 100%;
+    margin: 0;
+}
+
+.usuarios-form .campo label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--soft);
+}
+
+.usuarios-form input,
+.usuarios-form select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--card);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.usuarios-form input:focus,
+.usuarios-form select:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 2px rgba(0, 241, 255, .08);
+}
+
+.usuarios-form input::placeholder {
+    color: var(--muted);
+}
+
+.usuarios-form select {
+    cursor: pointer;
+}
+
+.usuarios-form .campo small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* Información sobre los roles */
+
+.usuarios-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px;
+    border: 1px solid rgba(0, 241, 255, .15);
+    border-radius: 9px;
+    background: rgba(0, 241, 255, .04);
+    color: var(--soft);
+    font-size: 13px;
+}
+
+.usuarios-info span {
+    color: var(--cyan);
+    font-size: 18px;
+}
+
+/* Mensajes */
+
+body[data-page="usuarios"] #mensaje {
+    font-size: 13px;
+}
+
+/* Botón */
+
+.usuarios-acciones {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 5px;
+}
+
+.usuarios-acciones .btn {
+    min-width: 180px;
+    min-height: 45px;
+}
+
+/* Adaptación a pantallas pequeñas */
+
+@media (max-width: 650px) {
+
+    body[data-page="usuarios"] .usuarios-card {
+        padding: 18px;
+    }
+
+    .usuarios-acciones {
+        justify-content: stretch;
+    }
+
+    .usuarios-acciones .btn {
+        width: 100%;
+    }
+
 }

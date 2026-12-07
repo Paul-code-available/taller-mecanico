@@ -1,6 +1,8 @@
 <?php
 // API de refacciones (inventario)
 require __DIR__ . '/utils.php';
+require_once __DIR__ . '/auth.php';
+exigirAutenticacion();
 
 const CATEGORIAS = ['Lubricantes', 'Filtros', 'Frenos', 'Encendido', 'Motor', 'Suspensión', 'Eléctrico', 'Diagnóstico'];
 const UNIDADES   = ['pza', 'litro', 'juego', 'kit', 'metro'];

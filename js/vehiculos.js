@@ -39,8 +39,8 @@ function reiniciarFormulario() {
 
     vehiculoEditandoId = null;
 
-    titulo.textContent = "Registrar vehículo";
-    botonSubmit.textContent = "Registrar vehículo";
+    titulo.textContent = "+ Registrar vehículo";
+    botonSubmit.textContent = "+ Registrar vehículo";
 
     datosIniciales = Object.fromEntries(
         new FormData(form)

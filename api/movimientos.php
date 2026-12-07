@@ -1,6 +1,8 @@
 <?php
 // API de movimientos de inventario
 require __DIR__ . '/utils.php';
+require_once __DIR__ . '/auth.php';
+exigirAutenticacion();
 
 const TIPOS_MOVIMIENTO = ['Entrada', 'Salida', 'Ajuste'];
 const STOCK_MAXIMO = 999999;
